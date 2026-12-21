@@ -1,0 +1,30 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            wpa
+# Required-Start:      $local_fs localnet
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   WiFi: wpa_supplicant en cada interfaz con /etc/wpa_supplicant/wpa_supplicant-IFACE.conf
+### END INIT INFO
+# Configurar una red:  wpa_passphrase "MiRed" "contraseña" > /etc/wpa_supplicant/wpa_supplicant-wld0.conf
+#                      bsvc enable wpa && bsvc start wpa        (dhcpcd obtiene la IP solo)
+. /lib/lsb/init-functions
+
+case "$1" in
+  start)
+    for c in /etc/wpa_supplicant/wpa_supplicant-*.conf; do
+      [ -f "$c" ] || continue
+      i=${c##*/wpa_supplicant-}; i=${i%.conf}
+      log_info_msg "Conectando la WiFi en $i..."
+      /usr/sbin/wpa_supplicant -B -q -i "$i" -c "$c" -P /run/wpa_supplicant-$i.pid
+      evaluate_retval
+    done ;;
+  stop)
+    log_info_msg "Desconectando la WiFi..."
+    for p in /run/wpa_supplicant-*.pid; do [ -f "$p" ] && kill "$(cat $p)" 2>/dev/null; rm -f "$p"; done
+    evaluate_retval ;;
+  restart) $0 stop; sleep 1; $0 start ;;
+  status)
+    if ls /run/wpa_supplicant-*.pid >/dev/null 2>&1; then echo "wpa is running"; else echo "wpa is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

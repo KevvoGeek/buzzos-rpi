@@ -1,0 +1,15 @@
+name = "lcms2"
+version = "2.20"
+description = "Conversión de color para impresión e imágenes"
+license = "MIT"
+depends = ["buzzos-base"]
+source = ["https://github.com/mm2/Little-CMS/releases/download/lcms2.20/lcms2-2.20.tar.gz"]
+sha256 = ["18ff5504fa9cc8a2b1f3591180d90ead16c8a2ea78e530523b46eab70e1ca6b9"]
+build = '''
+cd lcms2-2.20
+./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-static
+make
+make DESTDIR=$PKG install
+find $PKG -name "*.la" -delete
+install -d $PKG/usr/share/licenses/lcms2; cp LICENSE $PKG/usr/share/licenses/lcms2/
+'''

@@ -1,0 +1,15 @@
+# La versión de Intel está abandonada; esta es la que se mantiene (Haswell y anteriores, hasta Kaby Lake)
+name = "intel-vaapi-driver"
+version = "2.4.6"
+description = "Decodificación de vídeo en gráficos Intel de 2008 a 2017 (H.264, MPEG-2, VC-1)"
+license = "MIT"
+depends = ["buzzos-base", "libva", "libdrm"]
+source = ["https://github.com/irql-notlessorequal/intel-vaapi-driver/archive/refs/tags/2.4.6.tar.gz"]
+sha256 = ["c8c4d9f017504a212917e9694a93f3daabae916ba4c561112f711e1ce9f0b864"]
+build = '''
+cd intel-vaapi-driver-2.4.6
+meson setup b --prefix=/usr --libdir=lib --buildtype=release -D with_x11=no -D with_wayland_drm=no
+ninja -C b
+DESTDIR=$PKG ninja -C b install
+test -f $PKG/usr/lib/dri/i965_drv_video.so
+'''

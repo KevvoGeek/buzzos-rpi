@@ -1,0 +1,25 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            dhcpcd
+# Required-Start:      $local_fs localnet
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   Red por DHCP en todas las interfaces
+### END INIT INFO
+. /lib/lsb/init-functions
+
+case "$1" in
+  start)
+    log_info_msg "Iniciando dhcpcd (todas las interfaces)..."
+    /usr/sbin/dhcpcd -q -b
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo dhcpcd..."
+    /usr/sbin/dhcpcd -x -q 2>/dev/null
+    evaluate_retval ;;
+  restart) $0 stop; sleep 1; $0 start ;;
+  status)
+    if [ -e /run/dhcpcd/pid ] && [ -d "/proc/$(cat /run/dhcpcd/pid)" ]; then
+      echo "dhcpcd is running"; else echo "dhcpcd is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

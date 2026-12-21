@@ -1,0 +1,27 @@
+#!/bin/bash
+# Vigila la temperatura de la tarjeta NVIDIA: avisa, y si sigue subiendo cierra lo que la use (la Tesla P4 se apaga sola a 94 °C).
+# Se cambia en /etc/nvdriver/vigila.conf: AVISO, LIMITE (grados) y CADA (segundos)
+AVISO=85 LIMITE=90 CADA=5; [ ! -r /etc/nvdriver/vigila.conf ] || . /etc/nvdriver/vigila.conf
+temp() {
+  local f t; if [ -n "$TEMP_FILE" ]; then cat "$TEMP_FILE"; return; fi
+  for f in /sys/class/hwmon/*/name; do [ "$(cat $f)" = nvdriver ] && t=$(cat ${f%name}temp1_input 2>/dev/null) && [ "${t:-0}" -gt 1000 ] && { echo $((t / 1000)); return; }; done
+  t=$(timeout 20 nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits 2>/dev/null | sort -n | tail -1); case $t in ''|*[!0-9]*) ;; *) echo $t ;; esac
+}
+users() { local p; for p in /proc/[0-9]*; do ls -l $p/fd 2>/dev/null | grep -qE "${DEV:-/dev/nvidia(-rs|-uvm|[0-9])}" && echo ${p#/proc/}; done; }
+say() { # título, texto: al registro y a quien tenga la sesión abierta
+  logger -t nvdriver "$1 $2"; local d u; for d in /run/user/*; do u=$(id -nu ${d##*/} 2>/dev/null) || continue
+    [ -S $d/bus ] && timeout 5 su -s /bin/bash $u -c "XDG_RUNTIME_DIR=$d DBUS_SESSION_BUS_ADDRESS=unix:path=$d/bus notify-send -a NVIDIA -u critical -i dialog-warning $(printf '%q %q' "$1" "$2")"; done 2>/dev/null; }
+told=0; blind=0
+while :; do
+  t=$(temp)
+  if [ -z "$t" ]; then [ $blind = 1 ] || { blind=1; say "Tarjeta NVIDIA sin vigilar" "No se puede leer su temperatura."; }
+  else blind=0
+    if [ $t -ge $LIMITE ]; then
+      pids=$(users); names=$(for p in $pids; do cat /proc/$p/comm; done 2>/dev/null | sort -u | tr '\n' ' ')
+      if [ -n "$pids" ]; then say "Tarjeta NVIDIA a $t °C" "Se cierra lo que la usa: $names"; kill $pids 2>/dev/null; sleep 5; for p in $pids; do users | grep -qx $p && kill -9 $p; done 2>/dev/null
+      elif [ $told -lt 2 ]; then say "Tarjeta NVIDIA a $t °C" "No la usa nadie: revisa la ventilación o apaga el equipo."; fi; told=2
+    elif [ $t -ge $AVISO ] && [ $told = 0 ]; then told=1; say "Tarjeta NVIDIA a $t °C" "Se está calentando mucho. A $LIMITE °C se cerrará lo que la use."
+    elif [ $t -lt $((AVISO - 10)) ]; then told=0; fi
+  fi
+  sleep $CADA
+done

@@ -1,0 +1,2 @@
+post_install() { fc-cache -f; }
+post_upgrade() { post_install; }

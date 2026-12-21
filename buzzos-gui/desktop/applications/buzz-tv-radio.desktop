@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Radio
+Comment=Emisoras de radio por internet
+Exec=buzz-tv-radio
+Icon=tv-radio
+Categories=AudioVideo;Audio;
+NoDisplay=true
+X-BuzzOS-TV=true
+X-BuzzOS-TV-Color=#7a3b8f

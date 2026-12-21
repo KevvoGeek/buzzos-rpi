@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Notas
+Comment=Notas rápidas
+Exec=buzz-notes
+Icon=knotes
+Categories=Utility;
+Keywords=nota;apuntar;post-it;

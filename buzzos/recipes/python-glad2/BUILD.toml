@@ -1,0 +1,16 @@
+name = "python-glad2"
+version = "2.0.8"
+description = "Generador de cargadores OpenGL (para libplacebo)"
+license = "MIT"
+depends = ["buzzos-base"]
+source = [
+  "https://files.pythonhosted.org/packages/6e/5a/d62b24fe1c7c2f34e15c2aa4418a5327a8550fdc272999a59e0dddebc3ee/glad2-2.0.8.tar.gz"
+]
+sha256 = [
+  "b84079b9fa404f37171b961bdd1d8da21370e6c818defb8481c5b3fe3d6436da"
+]
+build = '''
+cd glad2-2.0.8
+pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
+pip3 install --root=$PKG --no-index --find-links dist --no-deps --no-user glad2
+'''

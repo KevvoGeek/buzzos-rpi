@@ -1,0 +1,14 @@
+#!/bin/sh
+# Descarga la lista y la convierte para el DNS; solo pasan nombres de dominio bien escritos. uso: rt-anuncios LISTA PERMITIDOS
+B=${BASE:-https://raw.githubusercontent.com/StevenBlack/hosts/master}; D=${DESTINO:-/var/lib/brouter/dns}; F=$D/anuncios.conf; mkdir -p "$D"
+case "$1" in apuestas) U=$B/alternates/gambling/hosts ;; adultos) U=$B/alternates/gambling-porn/hosts ;; *) U=$B/hosts ;; esac
+while :; do
+  if curl -fsSL -m 90 --max-filesize 30000000 -o "$F.bajada" "$U"; then
+    awk -v ok="$2" 'BEGIN { n = split(ok, a, /[ ,]+/); for (i = 1; i <= n; i++) p[tolower(a[i])] = 1; print "# " n; }
+      $1 == "0.0.0.0" { d = tolower($2); if (d !~ /^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)+$/ || d ~ /^[0-9.]+$/ || length(d) > 250) next
+        s = d; while (1) { if (s in p) next; i = index(s, "."); if (!i) break; s = substr(s, i + 1) } if (!(d in v)) { v[d] = 1; print "    local-zone: \"" d ".\" always_null" } }' "$F.bajada" > "$F.nuevo"
+    # una descarga a medias no sustituye a la buena
+    if [ "$(wc -l < "$F.nuevo")" -gt 1000 ]; then cmp -s "$F.nuevo" "$F" || mv "$F.nuevo" "$F"; ESPERA=86400; else ESPERA=600; fi
+  else ESPERA=60; fi
+  rm -f "$F.bajada" "$F.nuevo"; [ -z "$UNA" ] || exit 0; sleep "$ESPERA" & wait $!
+done

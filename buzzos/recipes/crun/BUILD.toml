@@ -1,0 +1,16 @@
+name = "crun"
+version = "1.32"
+release = 2
+description = "Ejecutor de contenedores OCI rápido y ligero (lo usa podman)"
+license = "GPL-2.0-or-later"
+depends = ["buzzos-base", "libseccomp", "json-c"]
+source = ["https://github.com/containers/crun/releases/download/1.32/crun-1.32.tar.gz"]
+sha256 = ["7ee9404fddd0def1ad6d2e9de9db0e0afb998a14919d9320447122611386b2bb"]
+build = '''
+cd crun-1.32
+./configure --prefix=/usr --disable-systemd --disable-criu --disable-static
+make
+make DESTDIR=$PKG install
+rm -rf $PKG/usr/include $PKG/usr/lib/*.a $PKG/usr/lib/*.la $PKG/usr/share/man
+install -Dm644 COPYING $PKG/usr/share/licenses/crun/COPYING
+'''

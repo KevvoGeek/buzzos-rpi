@@ -1,0 +1,29 @@
+name = "mariadb"
+version = "12.3.4"
+release = 3
+description = "Servidor de bases de datos MariaDB (compatible con MySQL) y su cliente"
+license = "GPL-2.0-only"
+depends = ["buzzos-base", "curl", "lzo"]
+makedepends = ["cmake"]
+backup = ["etc/mysql/my.cnf"]
+install = "mariadb.install"
+source = ["https://archive.mariadb.org/mariadb-12.3.4/source/mariadb-12.3.4.tar.gz"]
+sha256 = ["75aae4d48df905734e24a85b955bbcdc43f4b122b450bc4ad2bc92f5d1ac578d"]
+build = '''
+cd mariadb-12.3.4
+cmake -G Ninja -B build -D CMAKE_BUILD_TYPE=Release -D CMAKE_INSTALL_PREFIX=/usr \
+  -D INSTALL_SYSCONFDIR=/etc/mysql -D INSTALL_SYSCONF2DIR=/etc/mysql/conf.d -D INSTALL_UNIX_ADDRDIR=/run/mysqld/mysqld.sock \
+  -D INSTALL_DOCDIR=share/doc/mariadb -D INSTALL_DOCREADMEDIR=share/doc/mariadb -D INSTALL_MANDIR=share/man \
+  -D INSTALL_MYSQLSHAREDIR=share/mysql -D INSTALL_SCRIPTDIR=bin -D INSTALL_SBINDIR=sbin -D INSTALL_PLUGINDIR=lib/mysql/plugin \
+  -D INSTALL_INCLUDEDIR=include/mysql -D INSTALL_LIBDIR=lib -D INSTALL_SUPPORTFILESDIR=share/mysql -D INSTALL_MYSQLTESTDIR= \
+  -D INSTALL_SQLBENCHDIR= -D MYSQL_DATADIR=/var/lib/mysql -D WITH_SYSTEMD=no -D WITH_UNIT_TESTS=OFF -D WITH_EMBEDDED_SERVER=OFF \
+  -D PLUGIN_TOKUDB=NO -D PLUGIN_ROCKSDB=NO -D PLUGIN_MROONGA=NO -D PLUGIN_SPIDER=NO -D PLUGIN_CONNECT=NO -D PLUGIN_COLUMNSTORE=NO \
+  -D PLUGIN_OQGRAPH=NO -D PLUGIN_S3=NO -D PLUGIN_AUTH_PAM=NO -D PLUGIN_AUTH_GSSAPI=NO -D WITH_SSL=system -D WITH_ZLIB=system \
+  -D WITH_PCRE=bundled -D WITH_EXTRA_CHARSETS=complex -W no-dev
+ninja -C build
+DESTDIR=$PKG ninja -C build install
+rm -rf $PKG/usr/share/doc $PKG/usr/lib/*.a $PKG/usr/share/mysql/mysql-test $PKG/usr/mysql-test $PKG/usr/sql-bench $PKG/etc/mysql/init.d $PKG/etc/mysql/logrotate.d
+install -Dm644 $RECIPE/my.cnf $PKG/etc/mysql/my.cnf
+install -Dm755 $RECIPE/mariadb.init $PKG/etc/rc.d/init.d/mariadb
+install -Dm644 COPYING $PKG/usr/share/licenses/mariadb/COPYING
+'''

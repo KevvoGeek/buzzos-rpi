@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Papelera de reciclaje
+Comment=Recupera lo que has eliminado o vacíala
+Exec=buzz-files --trash
+Icon=user-trash
+Actions=empty;
+
+[Desktop Action empty]
+Name=Vaciar Papelera de reciclaje
+Exec=buzz-files --empty-trash

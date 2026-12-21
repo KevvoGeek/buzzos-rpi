@@ -1,0 +1,29 @@
+name = "libgl-egl"
+version = "1.0"
+description = "libGL, libOpenGL y libGLX sobre el OpenGL de Mesa, para programas que las piden aunque no usen X11"
+license = "MIT"
+depends = ["buzzos-base", "mesa"]
+source = []
+sha256 = []
+build = '''
+bash $RECIPE/gen.sh $RECIPE/gl.nombres > gl.s
+bash $RECIPE/glx.sh $RECIPE/glx.nombres > glx.c
+F="-O2 -fPIC -shared -fcf-protection -Wl,-z,now -Wl,--no-undefined"
+gcc $F -fno-builtin glx.c -Wl,-soname,libGLX.so.0 -o libGLX.so.0 -lEGL
+gcc $F $RECIPE/gl.c gl.s -Wl,-soname,libOpenGL.so.0 -o libOpenGL.so.0 -lEGL
+gcc $F $RECIPE/gl.c gl.s glx.c -Wl,-soname,libGL.so.1 -o libGL.so.1 -lEGL
+# prueba: dibujar un color sin ventana, con todas las clases de argumentos, y leerlo
+cat > t.c <<"T"
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <GL/gl.h>
+#include <stdio.h>
+int main(){EGLDisplay d=eglGetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA,0,0);eglInitialize(d,0,0);eglBindAPI(EGL_OPENGL_API);
+EGLint a[]={EGL_SURFACE_TYPE,EGL_PBUFFER_BIT,EGL_RENDERABLE_TYPE,EGL_OPENGL_BIT,EGL_NONE},n,b[]={EGL_WIDTH,8,EGL_HEIGHT,8,EGL_NONE};EGLConfig c;eglChooseConfig(d,a,&c,1,&n);
+EGLContext x=eglCreateContext(d,c,0,0);EGLSurface s=eglCreatePbufferSurface(d,c,b);if(!eglMakeCurrent(d,s,s,x))return 2;
+glClearColor(1.0f,0.5f,0.25f,1.0f);glClear(GL_COLOR_BUFFER_BIT);glBegin(GL_TRIANGLES);glColor3d(0,1,0);glVertex2d(-1,-1);glVertex2d(0,-1);glVertex2d(-1,0);glEnd();unsigned char p[4],q[4];glReadPixels(7,7,1,1,GL_RGBA,GL_UNSIGNED_BYTE,p);glReadPixels(0,0,1,1,GL_RGBA,GL_UNSIGNED_BYTE,q);
+printf("%s %d %d %d | %d %d %d\n",glGetString(GL_VERSION),p[0],p[1],p[2],q[0],q[1],q[2]);return !(p[0]==255&&p[1]>122&&p[1]<133&&q[0]==0&&q[1]==255);}
+T
+for l in GL.so.1 OpenGL.so.0; do gcc t.c -o t -L. -l:lib$l -lEGL -Wl,--allow-shlib-undefined; LD_LIBRARY_PATH=$PWD LIBGL_ALWAYS_SOFTWARE=1 ./t; done
+install -Dm755 -t $PKG/usr/lib libGLX.so.0 libOpenGL.so.0 libGL.so.1
+'''

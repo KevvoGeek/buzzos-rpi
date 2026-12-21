@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Reloj
+Comment=Alarmas, temporizador y cronómetro
+Exec=buzz-clock
+Icon=preferences-system-time
+Categories=Utility;
+Keywords=alarma;temporizador;cronómetro;despertador;

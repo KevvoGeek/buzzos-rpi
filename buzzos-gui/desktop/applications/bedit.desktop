@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=bedit (terminal)
+NoDisplay=true
+Comment=bedit, el editor de BuzzOS, en una terminal
+Exec=buzz-terminal --app-id=bedit --title=bedit bedit
+Icon=accessories-text-editor
+Categories=Utility;TextEditor;

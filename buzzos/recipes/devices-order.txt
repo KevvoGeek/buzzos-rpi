@@ -1,0 +1,14 @@
+lcms2
+avahi-libs
+qpdf
+libtiff
+ghostscript
+pdfio
+libcupsfilters
+libppd
+cups-filters
+cups
+ipp-usb
+sbc
+bluez
+bluez-alsa

@@ -1,0 +1,18 @@
+name = "cairomm"
+version = "1.14.6"
+description = "Cairo para C++"
+license = "LGPL-2.0"
+depends = ["buzzos-base", "cairo", "libsigcpp"]
+source = [
+  "https://www.cairographics.org/releases/cairomm-1.14.6.tar.xz"
+]
+sha256 = [
+  "7e0d5c7f29175d573a03ab5c45aef63f48dd91a5caf335a404cd763e4b7cea4a"
+]
+build = '''
+cd cairomm-1.14.6
+mkdir bpm-build && cd bpm-build
+meson setup .. --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nofallback -D build-examples=false -D build-tests=false -D build-documentation=false
+ninja
+DESTDIR=$PKG ninja install
+'''

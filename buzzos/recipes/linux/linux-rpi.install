@@ -1,0 +1,21 @@
+# Scripts de bpm del kernel de la Raspberry Pi 5. Se conserva el kernel que está en marcha como kernel_2712-anterior.img
+# (con sus módulos). Si el nuevo no arranca: en otro PC, abrir la partición de arranque de la tarjeta y poner en config.txt
+#   kernel=kernel_2712-anterior.img
+_mine() { sed -n 's#^usr/lib/modules/\([^/]*\)/modules.dep$#\1#p' /var/lib/bpm/local/linux-rpi/files 2>/dev/null | head -1; }
+pre_upgrade() {
+  [ -f /etc/buzzos-pi ] || return 0           # construyendo la imagen: no hay nada que conservar
+  local k; k=$(uname -r)
+  [ -f /boot/kernel_2712.img ] && [ -d "/usr/lib/modules/$k" ] || return 0
+  cp -f /boot/kernel_2712.img /boot/kernel_2712-anterior.img
+  rm -rf /usr/lib/modules/.anterior; cp -al "/usr/lib/modules/$k" /usr/lib/modules/.anterior && echo "$k" > /usr/lib/modules/.anterior/.version
+}
+post_upgrade() {
+  [ -f /etc/buzzos-pi ] || return 0
+  local new k d; new=$(_mine); k=$(cat /usr/lib/modules/.anterior/.version 2>/dev/null)
+  if [ -n "$k" ] && [ "$k" != "$new" ] && [ ! -f "/usr/lib/modules/$k/modules.dep" ]; then
+    rm -rf "/usr/lib/modules/$k"; mv /usr/lib/modules/.anterior "/usr/lib/modules/$k"; rm -f "/usr/lib/modules/$k/.version"
+  fi
+  rm -rf /usr/lib/modules/.anterior
+  for d in /usr/lib/modules/*; do d=${d##*/}; [ "$d" = "$new" ] || [ "$d" = "$k" ] || rm -rf "/usr/lib/modules/${d:?}"; done
+  echo ":: kernel $new instalado; se usará al reiniciar. El anterior ($k) queda como /boot/kernel_2712-anterior.img"
+}

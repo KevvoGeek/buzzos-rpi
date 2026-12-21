@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Servicios
+Comment=Inicia y detiene servicios (bsvc)
+Exec=buzz-services
+Icon=preferences-system-services

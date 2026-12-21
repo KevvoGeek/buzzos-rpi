@@ -1,0 +1,14 @@
+name = "json-c"
+version = "0.19"
+description = "Biblioteca JSON para C (la usa cryptsetup)"
+license = "MIT"
+depends = ["buzzos-base"]
+source = ["https://github.com/json-c/json-c/archive/refs/tags/json-c-0.19-20260627.tar.gz"]
+sha256 = ["f17a6d7d265cf840dfd8f0f46a606d98c6b5b26dc7cfe27275d1546a213086c8"]
+build = '''
+cd json-c-json-c-0.19-20260627
+cmake -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DBUILD_STATIC_LIBS=OFF -DBUILD_TESTING=OFF -DDISABLE_WERROR=ON
+cmake --build build
+DESTDIR=$PKG cmake --install build
+install -Dm644 COPYING $PKG/usr/share/licenses/json-c/COPYING
+'''

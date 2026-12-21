@@ -1,0 +1,15 @@
+name = "sbc"
+version = "2.2"
+description = "Sonido SBC para Bluetooth"
+license = "LGPL-2.1-or-later"
+depends = ["buzzos-base"]
+source = ["https://www.kernel.org/pub/linux/bluetooth/sbc-2.2.tar.xz"]
+sha256 = ["a1ada76ef35e5af9c2fbd063754dc9e37a8d989417c6eb1ecebb089b1383ae9e"]
+build = '''
+cd sbc-2.2
+./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-static --disable-tester
+make
+make DESTDIR=$PKG install
+find $PKG -name "*.la" -delete
+install -d $PKG/usr/share/licenses/sbc; cp COPYING* $PKG/usr/share/licenses/sbc/
+'''

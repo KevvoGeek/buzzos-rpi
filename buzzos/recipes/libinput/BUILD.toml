@@ -1,0 +1,18 @@
+name = "libinput"
+version = "1.32.0"
+description = "Manejo de dispositivos de entrada para compositores Wayland"
+license = "MIT"
+depends = ["buzzos-base", "mtdev", "libevdev"]
+source = [
+  "https://gitlab.freedesktop.org/libinput/libinput/-/archive/1.32.0/libinput-1.32.0.tar.gz"
+]
+sha256 = [
+  "7dd6c1ca964c86eb6810ccd6639cda634e68bdca43bf3afec39e94e942fac8d4"
+]
+build = '''
+cd libinput-1.32.0
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release -D debug-gui=false -D tests=false -D libwacom=false -D documentation=false -D udev-dir=/usr/lib/udev
+ninja
+DESTDIR=$PKG ninja install
+'''

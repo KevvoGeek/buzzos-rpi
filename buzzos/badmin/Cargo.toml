@@ -1,0 +1,8 @@
+[package]
+name = "badmin"
+description = "Ayudante privilegiado de BuzzOS para Ajustes (setuid root, solo grupo wheel)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

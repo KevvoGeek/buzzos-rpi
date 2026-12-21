@@ -1,0 +1,17 @@
+name = "dhcpcd"
+version = "10.5.3"
+description = "Cliente DHCP/DHCPv6 con servicio SysV para BuzzOS"
+license = "BSD-2-Clause"
+depends = ["buzzos-base"]
+backup = ["etc/dhcpcd.conf"]
+install = "dhcpcd.install"
+source = ["https://github.com/NetworkConfiguration/dhcpcd/releases/download/v10.5.3/dhcpcd-10.5.3.tar.xz"]
+sha256 = ["d6ed68a8ab4abe8759c5ec35545d2b3e4abbb9bf3c184d2c7a88eb4cac887fe1"]
+build = '''
+cd dhcpcd-10.5.3
+./configure --prefix=/usr --sysconfdir=/etc --libexecdir=/usr/lib/dhcpcd \
+            --dbdir=/var/lib/dhcpcd --runstatedir=/run --privsepuser=dhcpcd
+make
+make DESTDIR=$PKG install
+install -Dm755 $RECIPE/dhcpcd.init $PKG/etc/rc.d/init.d/dhcpcd
+'''

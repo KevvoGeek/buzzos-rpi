@@ -1,0 +1,29 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            bfw
+# Required-Start:      $local_fs
+# Default-Start:       2 3 4 5
+# Default-Stop:
+# Short-Description:   Cortafuegos
+### END INIT INFO
+. /lib/lsb/init-functions
+PID=/run/bfw.pid
+running() { [ -f $PID ] && [ "$(cat /proc/$(cat $PID)/comm 2>/dev/null)" = bfw ]; }
+end() { ! running || kill "$(cat $PID)"; rm -f $PID; }
+
+case "$1" in
+  start|restart)
+    log_info_msg "Activando el cortafuegos..."
+    end
+    # el filtro por programa; si no está, queda el básico
+    setsid /usr/bin/bfw daemon </dev/null >/dev/null 2>/var/log/bfw.log & echo $! > $PID
+    /usr/bin/bfw apply
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Desactivando el cortafuegos..."
+    end
+    /usr/bin/bfw flush
+    evaluate_retval ;;
+  status) if /usr/sbin/nft list chain inet buzzos entrada >/dev/null 2>&1; then echo "bfw is running"; else echo "bfw is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

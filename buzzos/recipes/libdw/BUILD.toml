@@ -1,0 +1,18 @@
+name = "libdw"
+version = "0.197"
+release = 2
+description = "Bibliotecas libdw y libasm de elfutils (información de depuración DWARF) y herramientas eu-*"
+license = "LGPL-3.0-or-later OR GPL-2.0-or-later"
+depends = ["buzzos-base", "libarchive", "json-c"]
+source = ["https://sourceware.org/elfutils/ftp/0.197/elfutils-0.197.tar.bz2"]
+sha256 = ["1fdf525f22dcf796d99a99ba3ea00a1f7b1ae5421bc62e8443a708920b99b904"]
+build = '''
+cd elfutils-0.197
+./configure --prefix=/usr --disable-debuginfod --enable-libdebuginfod=dummy --program-prefix=eu-
+make
+make DESTDIR=$PKG install
+# libelf ya viene en el sistema base
+rm -f $PKG/usr/lib/libelf* $PKG/usr/lib/pkgconfig/libelf.pc $PKG/usr/include/libelf.h $PKG/usr/include/gelf.h $PKG/usr/include/nlist.h $PKG/usr/include/elfutils/elf-knowledge.h
+rm -rf $PKG/usr/share/locale $PKG/usr/lib/*.a
+install -Dm644 COPYING-LGPLV3 $PKG/usr/share/licenses/libdw/COPYING-LGPLV3
+'''

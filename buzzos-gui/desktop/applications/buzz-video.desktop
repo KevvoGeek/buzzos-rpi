@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Vídeos
+GenericName=Reproductor de vídeo
+Comment=Mira películas y vídeos
+Exec=buzz-video %f
+Icon=celluloid
+MimeType=video/mp4;video/x-matroska;video/webm;video/x-msvideo;video/quicktime;video/mpeg;video/x-ms-wmv;video/x-flv;video/ogg;video/3gpp;video/mp2t;

@@ -1,0 +1,14 @@
+name = "fcft"
+version = "3.3.3"
+description = "Carga y dibujo de fuentes sobre pixman (usado por foot)"
+license = "MIT"
+depends = ["buzzos-base", "fontconfig", "freetype", "pixman", "tllist"]
+source = ["fcft-3.3.3.tar.gz::https://codeberg.org/dnkl/fcft/archive/3.3.3.tar.gz"]
+sha256 = ["b0c0f4a599f43723736c8565b8b84337c4195077f07f1bb8bb3252bb13a2306a"]
+build = '''
+cd fcft
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release -Ddocs=disabled -Dgrapheme-shaping=disabled -Drun-shaping=disabled -Dsvg-backend=nanosvg
+ninja
+DESTDIR=$PKG ninja install
+'''

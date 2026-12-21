@@ -1,0 +1,5 @@
+# solo los administradores (grupo wheel) pueden ejecutar badmin, y lo hace como root
+perms() { chown root:wheel /usr/bin/badmin && chmod 4750 /usr/bin/badmin; }
+# al arrancar se reaplican el brillo y el perfil de energía guardados
+post_install() { perms; bsvc enable badmin >/dev/null 2>&1 || true; }
+post_upgrade() { perms; bsvc enable badmin >/dev/null 2>&1 || true; }

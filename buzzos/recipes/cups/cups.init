@@ -1,0 +1,25 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            cups
+# Required-Start:      $local_fs
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   Impresión (CUPS)
+### END INIT INFO
+. /lib/lsb/init-functions
+up() { pgrep -x cupsd >/dev/null; }
+case "$1" in
+  start)
+    log_info_msg "Iniciando cups..."
+    if up; then log_success_msg2; exit 0; fi
+    install -d -o root -g lp -m755 /run/cups; install -d -o root -g lp -m710 /var/spool/cups; install -d -o root -g lp -m1770 /var/spool/cups/tmp; install -d -o root -g lp -m770 /var/cache/cups; install -d -m755 /var/log/cups; /usr/sbin/cupsd
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo cups..."
+    up || { log_success_msg2; exit 0; }
+    pkill -x cupsd; for i in $(seq 50); do up || break; sleep 0.1; done; ! up
+    evaluate_retval ;;
+  restart) $0 stop; $0 start ;;
+  status) if up; then echo "cups is running"; else echo "cups is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

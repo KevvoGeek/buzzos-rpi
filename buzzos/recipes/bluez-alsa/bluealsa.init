@@ -1,0 +1,25 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            bluealsa
+# Required-Start:      $local_fs bluetooth
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   Sonido por Bluetooth
+### END INIT INFO
+. /lib/lsb/init-functions
+up() { pgrep -x bluealsad >/dev/null; }
+case "$1" in
+  start)
+    log_info_msg "Iniciando bluealsa..."
+    if up; then log_success_msg2; exit 0; fi
+    setsid /usr/bin/bluealsad -p a2dp-source -p a2dp-sink -p hfp-ag -p hsp-ag >/dev/null 2>&1 </dev/null & sleep 0.3; up
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo bluealsa..."
+    up || { log_success_msg2; exit 0; }
+    pkill -x bluealsad; for i in $(seq 50); do up || break; sleep 0.1; done; ! up
+    evaluate_retval ;;
+  restart) $0 stop; $0 start ;;
+  status) if up; then echo "bluealsa is running"; else echo "bluealsa is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

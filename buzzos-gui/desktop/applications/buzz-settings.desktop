@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Configuración
+Comment=Apariencia, dock, teclado, fecha y hora, usuarios y sistema
+Exec=buzz-settings
+Icon=preferences-system
+Categories=Settings;

@@ -1,0 +1,17 @@
+name = "libxcb"
+version = "1.17.0"
+description = "Cliente del protocolo X (XCB)"
+license = "MIT"
+depends = ["buzzos-base", "libXau", "libXdmcp"]
+source = [
+  "https://xorg.freedesktop.org/archive/individual/lib/libxcb-1.17.0.tar.xz"
+]
+sha256 = [
+  "599ebf9996710fea71622e6e184f3a8ad5b43d0e5fa8c4e407123c88a59a6d55"
+]
+build = '''
+cd libxcb-1.17.0
+PYTHON=python3 ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static --without-doxygen
+make
+make DESTDIR=$PKG install
+'''

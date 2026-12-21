@@ -1,0 +1,14 @@
+name = "powertop"
+version = "2.16.1"
+description = "Qué gasta batería y cómo ahorrar energía"
+license = "GPL-2.0-only"
+depends = ["buzzos-base", "libnl", "pciutils", "libtracefs"]
+source = ["https://github.com/fenrus75/powertop/archive/refs/tags/v2.16.1.tar.gz"]
+sha256 = ["73d5e96d992ed7f040e17c6c9130deebcf42c38990711840981c7afac6f7832f"]
+build = '''
+cd powertop-2.16.1
+meson setup build --prefix=/usr --sbindir=sbin --buildtype=release
+ninja -C build
+DESTDIR=$PKG ninja -C build install
+install -Dm644 COPYING $PKG/usr/share/licenses/powertop/COPYING
+'''

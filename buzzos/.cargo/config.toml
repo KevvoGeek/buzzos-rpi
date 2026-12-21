@@ -1,0 +1,3 @@
+# Binarios estáticos (musl): funcionan en BuzzOS sin depender de la versión de glibc
+[build]
+target = "x86_64-unknown-linux-musl"

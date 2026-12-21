@@ -1,0 +1,3 @@
+_vivo() { [ "$(stat -Lc %d:%i /)" = "$(stat -Lc %d:%i /proc/1/root/ 2>/dev/null)" ]; }
+post_upgrade() { _vivo && [ -e /run/scx.pid ] && bsvc restart scx >/dev/null 2>&1 || true; }
+pre_remove() { _vivo && bsvc stop scx >/dev/null 2>&1; bsvc disable scx >/dev/null 2>&1 || true; }

@@ -1,0 +1,31 @@
+# «12.rc3» es la 12.0-rc3: así la 12.0 definitiva es más nueva para bpm
+name = "wine"
+version = "12.rc3"
+description = "Programas de Windows en BuzzOS (32 y 64 bits, Wayland)"
+license = "LGPL-2.1"
+depends = ["buzzos-base", "wayland", "libxkbcommon", "libxkbregistry", "freetype", "fontconfig", "gnutls", "alsa-lib", "mesa", "dbus", "ffmpeg", "liberation-fonts", "wine-mono", "wine-gecko"]
+source = [
+  "https://dl.winehq.org/wine/source/12.0/wine-12.0-rc3.tar.xz",
+  "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64.tar.xz"
+]
+sha256 = [
+  "99e8c611ad69ceeabc62862d9bea4b11e8b81d8e3c3f9dcdf503311dfd3b60e5",
+  "7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be"
+]
+strip = false
+build = '''
+# compilador de la parte de Windows: solo hace falta aquí
+export PATH=$PWD/llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64/bin:$PATH
+cd wine-12.0-rc3
+./configure --prefix=/usr --libdir=/usr/lib --enable-archs=i386,x86_64 --disable-tests \
+  --with-wayland --with-freetype --with-fontconfig --with-gnutls --with-alsa --with-dbus --with-opengl --with-ffmpeg \
+  --without-x --without-vulkan --without-gstreamer --without-cups --without-oss --without-pulse --without-sane --without-gphoto \
+  CC=gcc CFLAGS="-O2" CROSSCFLAGS="-O2"
+make
+make DESTDIR=$PKG install-lib
+# fuera los símbolos de depuración, cada parte con su herramienta
+find $PKG/usr/lib/wine -path '*-windows/*' -type f \( -name '*.dll' -o -name '*.exe' -o -name '*.drv' -o -name '*.sys' -o -name '*.ocx' -o -name '*.cpl' \) -exec llvm-strip --strip-debug {} +
+find $PKG/usr/lib/wine -path '*-unix/*' -name '*.so' -exec strip --strip-unneeded {} +
+find $PKG/usr/lib/wine -name '*.a' -delete
+rm -rf $PKG/usr/share/man/??.UTF-8 $PKG/usr/share/man/??_??.UTF-8
+'''

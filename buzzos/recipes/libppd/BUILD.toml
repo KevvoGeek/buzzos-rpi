@@ -1,0 +1,16 @@
+name = "libppd"
+version = "2.1.1"
+description = "Controladores de impresora PPD"
+license = "Apache-2.0"
+depends = ["buzzos-base", "libcupsfilters"]
+source = ["https://github.com/OpenPrinting/libppd/releases/download/2.1.1/libppd-2.1.1.tar.xz"]
+sha256 = ["3fa341cc03964046d2bf6b161d80c1b4b2e20609f38d860bcaa11cb70c1285e4"]
+build = '''
+cd libppd-2.1.1
+./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-static --disable-mutool --with-pdftops=gs --with-pdftops-path=/usr/bin/gs --with-pdftocairo-path=/usr/bin/pdftocairo --disable-acroread
+make
+make DESTDIR=$PKG install
+find $PKG -name "*.la" -delete
+rm -rf $PKG/usr/share/doc
+install -d $PKG/usr/share/licenses/libppd; cp LICENSE NOTICE $PKG/usr/share/licenses/libppd/
+'''

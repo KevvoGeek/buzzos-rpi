@@ -1,0 +1,28 @@
+# Ejemplo mínimo. Cópialo a /etc/pathvector.yml y pon tus datos: https://pathvector.io/docs
+# Los números y direcciones son de los reservados para documentación: no sirven tal cual.
+asn: 65530
+router-id: 192.0.2.1
+
+# OJO: pathvector trae estas dos opciones activadas, pensando en un router dedicado. Activadas en un PC normal,
+# ponen una ruta por defecto «inalcanzable» por delante de la tuya y el equipo SE QUEDA SIN INTERNET.
+default-route: false     # true: anuncia una ruta por defecto
+kernel:
+  export: false          # true: pone en el sistema las rutas aprendidas por BGP (en un router, sí)
+
+prefixes:
+  - 192.0.2.0/24
+  - 2001:db8::/32
+
+templates:
+  upstream:
+    allow-local-as: true
+    announce: ["65530:0:15"]
+    remove-all-communities: 65530
+    local-pref: 80
+
+peers:
+  Proveedor:
+    asn: 65510
+    template: upstream
+    neighbors:
+      - 203.0.113.12

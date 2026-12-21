@@ -1,0 +1,40 @@
+# /etc/systemd/system/buzzster-server.service — cuentas de Buzzster, TwoDrive, estadísticas
+[Unit]
+Description=buzzster-server
+After=network-online.target postgresql.service buzzster-minio.service
+Wants=network-online.target
+
+[Service]
+User=buzzster
+Group=buzzster
+# claves de la base, de S3, del correo y del panel: solo las leen root y systemd
+EnvironmentFile=/etc/buzzster/server.env
+ExecStart=/usr/local/bin/buzzster-server
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

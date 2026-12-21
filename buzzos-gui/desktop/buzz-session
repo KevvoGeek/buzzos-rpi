@@ -1,0 +1,69 @@
+#!/bin/bash
+# buzz-session — inicia el escritorio de BuzzOS: buzz-shell (compositor + barra, dock y lanzador en Rust)
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+export XDG_SESSION_TYPE=wayland XCURSOR_SIZE=24
+
+# distribución de teclado: la de la consola (/etc/sysconfig/console) traducida a XKB
+. /etc/sysconfig/console 2>/dev/null
+case "${KEYMAP:-es}" in
+  es) XKB=es ;; la-latin1) XKB=latam ;; uk) XKB=gb ;; pt-latin1) XKB=pt ;; *) XKB=${KEYMAP:-us} ;;
+esac
+export XKB_DEFAULT_LAYOUT=$XKB
+
+ARGS=(--drm)
+# Raspberry Pi: las apps dibujan con Vulkan (con OpenGL, su gráfica no tiene lo que pide el motor de las apps)
+[ -e /etc/buzzos-pi ] && export BUZZ_VULKAN=${BUZZ_VULKAN-1}
+# en el sistema live se abre el instalador («Probar» lo cierra y deja el escritorio)
+if [ -e /etc/buzzos-firstboot ] && [ -x /usr/bin/buzz-tv-setup ]; then ARGS+=(-c buzz-tv-setup)
+elif [ -e /etc/buzzos-live ]; then ARGS+=(-c buzz-installer); fi
+# primer arranque de la Raspberry Pi: solo el asistente, sin escritorio detrás
+[ -e /etc/buzzos-firstboot ] && export BUZZ_SHELL_TV=1 RUST_BACKTRACE=1
+# modo TV (Raspberry Pi): sin barra de tareas, todo a pantalla completa y la pantalla de inicio buzz-tv delante.
+# Se activa en el asistente del primer arranque; se quita borrando /etc/buzzos-tv
+if [ -e /etc/buzzos-tv ] && [ ! -e /etc/buzzos-live ] && [ -x /usr/bin/buzz-tv ]; then
+  export BUZZ_SHELL_TV=1
+  ARGS+=(-c buzz-tv)
+fi
+
+# bus de la sesión: notificaciones y comunicación entre apps. Si falla, el escritorio arranca igual
+BUS=
+if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && [ -x /usr/bin/dbus-daemon ]; then
+  rm -f "$XDG_RUNTIME_DIR/bus"
+  BUS=$(dbus-daemon --session --fork --nopidfile --address="unix:path=$XDG_RUNTIME_DIR/bus" --print-pid=1 2>/dev/null) &&
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus" || BUS=
+fi
+trap '[ -n "$BUS" ] && kill "$BUS" 2>/dev/null; pkill -u "$(id -u)" -x buzz-rdpd; [ -n "$BK" ] && kill "$BK" 2>/dev/null; [ -n "$FW" ] && kill "$FW" 2>/dev/null; [ -n "$CL" ] && kill "$CL" 2>/dev/null' EXIT
+
+# escritorio remoto: solo si el usuario lo activó en Configuración (buzz-rdpd termina solo si está apagado)
+if [ "$(id -u)" != 0 ] && [ -x /usr/bin/buzz-rdpd ]; then
+  mkdir -p "$HOME/.cache"; buzz-rdpd > "$HOME/.cache/buzz-rdpd.log" 2>&1 &
+fi
+
+# copias de seguridad programadas (espera a que haya un disco elegido)
+BK=
+if [ "$(id -u)" != 0 ] && [ ! -e /etc/buzzos-live ] && [ -x /usr/bin/buzz-backup ]; then
+  buzz-backup --daemon > /dev/null 2>&1 & BK=$!
+fi
+
+# avisos del cortafuegos cuando un programa pide conectarse
+FW=
+if [ "$(id -u)" != 0 ] && [ ! -e /etc/buzzos-live ] && [ -x /usr/bin/buzz-firewall ]; then
+  buzz-firewall --agent > /dev/null 2>&1 & FW=$!
+fi
+
+# cuenta de Buzzster: carpeta de la nube, copias y envíos. Sin sesión iniciada solo espera
+CL=
+if [ "$(id -u)" != 0 ] && [ ! -e /etc/buzzos-live ] && [ -x /usr/bin/buzz-cloud ]; then
+  buzz-cloud > /dev/null 2>&1 & CL=$!
+fi
+
+LOG="$XDG_RUNTIME_DIR/buzz-shell.log"
+start=$(date +%s)
+buzz-shell "${ARGS[@]}" "$@" > "$LOG" 2>&1 && exit 0
+# si falló al arrancar (no tras usarlo un rato), probar con Weston
+if [ $(( $(date +%s) - start )) -lt 10 ] && [ -x /usr/bin/weston-session ]; then
+  echo "buzz-shell no pudo arrancar (ver $LOG); probando Weston…" >&2
+  exec weston-session "$@"
+fi
+exit 1

@@ -1,0 +1,19 @@
+name = "valkey"
+version = "9.2.2"
+description = "Base de datos en memoria compatible con Redis; no arranca sola"
+license = "BSD-3-Clause"
+depends = ["buzzos-base", "openssl"]
+source = ["https://github.com/valkey-io/valkey/archive/refs/tags/9.2.2.tar.gz"]
+sha256 = ["3f9c5968701a17f16497f77396e2d1ea658c65533a455a0584d7d93fb6c072c8"]
+backup = ["etc/valkey/valkey.conf"]
+install = "valkey.install"
+build = '''
+cd valkey-9.2.2
+make CFLAGS=-Wno-error=deprecated-declarations BUILD_TLS=yes USE_SYSTEMD=no MALLOC=jemalloc
+make CFLAGS=-Wno-error=deprecated-declarations PREFIX=$PKG/usr BUILD_TLS=yes USE_SYSTEMD=no MALLOC=jemalloc install
+sed -i -e 's#^dir .*#dir /var/lib/valkey#' -e 's#^daemonize .*#daemonize yes#' -e 's#^pidfile .*#pidfile /run/valkey/valkey.pid#' -e 's#^logfile .*#logfile /var/log/valkey/valkey.log#' valkey.conf
+grep -q '^bind 127.0.0.1' valkey.conf
+install -Dm640 valkey.conf $PKG/etc/valkey/valkey.conf
+install -Dm754 $RECIPE/valkey.init $PKG/etc/rc.d/init.d/valkey
+install -Dm644 COPYING $PKG/usr/share/licenses/valkey/COPYING
+'''

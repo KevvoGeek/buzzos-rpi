@@ -1,0 +1,62 @@
+[package]
+name = "buzz-apps"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Aplicaciones gráficas de BuzzOS hechas con GPUI"
+
+[dependencies]
+gpui = { version = "0.3.0", default-features = false, features = ["wayland", "font-kit"] }
+gpui_platform = { version = "0.3.0", features = ["wayland"] }
+toml = "0.8"
+unicode-width = "0.2"
+env_logger = "0.11"
+log = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libloading = "0.8"
+libc = "0.2"
+alacritty_terminal = "0.26"
+futures = "0.3"
+# visor de imágenes
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff", "ico", "pnm", "tga", "qoi", "hdr"] }
+resvg = { version = "0.49", default-features = false, features = ["text", "system-fonts", "raster-images"] }
+# reproductor de música: descodificar (Rust) y leer etiquetas y carátulas
+symphonia = { version = "0.6", default-features = false, features = ["mp3", "aac", "alac", "isomp4", "flac", "ogg", "vorbis", "wav", "pcm", "adpcm", "aiff", "mkv"] }
+symphonia-opus = "0.1"
+lofty = "0.26"
+
+buzzster = { path = "../buzzster" }
+# visor de PDF
+hayro = "0.10"
+zip = { version = "8", default-features = false, features = ["deflate"] }
+# Bluetooth (BlueZ por D-Bus)
+zbus = "5"
+qrcode = { version = "0.14", default-features = false }
+tiny_http = "0.12"
+# apps de TV (radio, tiempo): HTTPS con el mismo cliente que buzzster
+ureq = { version = "3", features = ["json"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+# font-kit → pathfinder_simd usa SSE4.1 sin comprobar la CPU: la versión escalar funciona en cualquier x86-64
+# (incluida la CPU «qemu64» por defecto de QEMU)
+[dependencies.pathfinder_simd]
+version = "0.5"
+features = ["pf-no-simd"]
+
+[features]
+# X11 solo para probar en el anfitrión; BuzzOS se compila con --no-default-features (solo Wayland)
+default = ["x11"]
+x11 = ["gpui/x11", "gpui_platform/x11"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+codegen-units = 4
+
+# gpui 0.3.0 con un arreglo: soltar archivos de otra app después de haber usado el teclado (buscar «BuzzOS» en vendor/gpui)
+[patch.crates-io]
+gpui = { path = "vendor/gpui" }
+# gpui_renderer_wgpu 0.3.0: siempre OpenGL (buscar «BuzzOS»)
+gpui_renderer_wgpu = { path = "vendor/gpui_renderer_wgpu" }

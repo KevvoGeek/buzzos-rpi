@@ -1,0 +1,23 @@
+name = "clang"
+version = "23.1.0"
+description = "Compiladores Clang (C, C++, BPF) y enlazador lld, sobre el LLVM del sistema"
+license = "Apache-2.0 WITH LLVM-exception"
+depends = ["buzzos-base", "llvm"]
+makedepends = ["cmake"]
+source = ["https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.0/llvm-project-23.1.0.src.tar.xz"]
+sha256 = ["ab1f0e3ec52448c33e8782eaf0422504b87c7b016b22514653ee0d8fcee479ff"]
+build = '''
+cd llvm-project-23.1.0.src
+grep -rl '#!.*python$' clang/tools clang/utils | xargs -r sed -i '1s/python$/python3/'
+C="-G Ninja -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release -D CMAKE_SKIP_INSTALL_RPATH=ON
+   -D LLVM_DIR=/usr/lib/cmake/llvm -D LLVM_MAIN_SRC_DIR=$PWD/llvm -D LLVM_LINK_LLVM_DYLIB=ON
+   -D LLVM_INCLUDE_TESTS=OFF -D LLVM_INCLUDE_DOCS=OFF -D LLVM_INCLUDE_BENCHMARKS=OFF -W no-dev"
+CC=gcc CXX=g++ cmake -S clang -B b-clang $C -D CLANG_LINK_CLANG_DYLIB=ON -D CLANG_INCLUDE_TESTS=OFF -D CLANG_INCLUDE_DOCS=OFF \
+  -D CLANG_DEFAULT_PIE_ON_LINUX=ON -D CLANG_ENABLE_ARCMT=OFF -D CLANG_ENABLE_STATIC_ANALYZER=ON
+ninja -j8 -C b-clang
+DESTDIR=$PKG ninja -C b-clang install
+CC=gcc CXX=g++ cmake -S lld -B b-lld $C -D LLD_BUILD_TOOLS=ON
+ninja -j8 -C b-lld
+DESTDIR=$PKG ninja -C b-lld install
+install -Dm644 clang/LICENSE.TXT $PKG/usr/share/licenses/clang/LICENSE.TXT
+'''

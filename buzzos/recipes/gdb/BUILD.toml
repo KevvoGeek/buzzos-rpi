@@ -1,0 +1,16 @@
+name = "gdb"
+version = "18.1"
+description = "Depurador de programas"
+license = "GPL-3.0"
+depends = ["buzzos-base"]
+source = ["https://ftpmirror.gnu.org/gdb/gdb-18.1.tar.xz"]
+sha256 = ["cd9fc3fe2b47743840e42c1592d3d87f8302eb18639c0b8b4ba0898002e2348f"]
+build = '''
+cd gdb-18.1
+mkdir b && cd b
+../configure --prefix=/usr --with-system-readline --with-python=/usr/bin/python3 --disable-binutils --disable-ld --disable-gas --disable-gprofng --disable-sim --without-guile
+make
+make -C gdb DESTDIR=$PKG install
+make -C gdbserver DESTDIR=$PKG install
+rm -f $PKG/usr/lib/lib{bfd,opcodes}.a
+'''

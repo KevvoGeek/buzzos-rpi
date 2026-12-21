@@ -1,0 +1,25 @@
+name = "llvm"
+version = "23.1.0"
+release = 2
+description = "Infraestructura de compiladores LLVM (para llvmpipe y radeonsi de Mesa)"
+license = "Apache-2.0 WITH LLVM-exception"
+depends = ["buzzos-base", "cmake"]
+source = [
+  "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.0/llvm-project-23.1.0.src.tar.xz"
+]
+sha256 = [
+  "ab1f0e3ec52448c33e8782eaf0422504b87c7b016b22514653ee0d8fcee479ff"
+]
+build = '''
+cd llvm-project-23.1.0.src
+grep -rl '#!.*python$' llvm | xargs -r sed -i '1s/python$/python3/'
+mkdir llvm/build && cd llvm/build
+CC=gcc CXX=g++ cmake -G Ninja .. \
+  -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release -D CMAKE_SKIP_INSTALL_RPATH=ON \
+  -D LLVM_ENABLE_FFI=ON -D LLVM_BUILD_LLVM_DYLIB=ON -D LLVM_LINK_LLVM_DYLIB=ON -D LLVM_ENABLE_RTTI=ON \
+  -D LLVM_TARGETS_TO_BUILD="host;AMDGPU;BPF" -D LLVM_BINUTILS_INCDIR=/usr/include \
+  -D LLVM_INCLUDE_BENCHMARKS=OFF -D LLVM_INCLUDE_TESTS=OFF -D LLVM_INCLUDE_EXAMPLES=OFF \
+  -D LLVM_INCLUDE_DOCS=OFF -W no-dev
+ninja
+DESTDIR=$PKG ninja install
+'''

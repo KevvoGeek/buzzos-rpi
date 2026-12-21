@@ -1,0 +1,19 @@
+name = "pathvector"
+version = "6.3.2"
+description = "Enrutamiento BGP declarativo: genera la configuración de BIRD desde /etc/pathvector.yml"
+license = "MIT"
+depends = ["buzzos-base", "bird2", "bgpq4", "ca-certificates"]
+source = [
+  "https://github.com/natesales/pathvector/releases/download/v6.3.2/pathvector_6.3.2_linux_arm64.tar.gz"
+]
+sha256 = [
+  "d8d7147f18d53cde1fec0c27bc07c13129cbfd2880afe7bd0c7fe38b2fb57ef6"
+]
+install = "pathvector.install"
+build = '''
+# ejecutable oficial, estático (Go)
+install -Dm755 pathvector $PKG/usr/bin/pathvector
+install -Dm644 LICENSE $PKG/usr/share/licenses/pathvector/LICENSE
+install -Dm644 README.md $PKG/usr/share/doc/pathvector/README.md
+install -Dm644 $RECIPE/pathvector.yml $PKG/usr/share/doc/pathvector/pathvector.yml.example
+'''

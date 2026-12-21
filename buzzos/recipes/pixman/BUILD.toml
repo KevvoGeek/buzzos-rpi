@@ -1,0 +1,18 @@
+name = "pixman"
+version = "0.46.4"
+description = "Rasterizado de píxeles a bajo nivel"
+license = "MIT"
+depends = ["buzzos-base"]
+source = [
+  "https://www.cairographics.org/releases/pixman-0.46.4.tar.gz"
+]
+sha256 = [
+  "d09c44ebc3bd5bee7021c79f922fe8fb2fb57f7320f55e97ff9914d2346a591c"
+]
+build = '''
+cd pixman-0.46.4
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release -D tests=disabled -D demos=disabled
+ninja
+DESTDIR=$PKG ninja install
+'''

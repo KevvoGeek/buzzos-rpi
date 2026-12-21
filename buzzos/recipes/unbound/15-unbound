@@ -1,0 +1,32 @@
+# BuzzOS: unbound (127.0.0.1) como primer DNS; los de la red quedan detrás, por si no responde.
+# Va antes de 20-resolv.conf, que pone /etc/resolv.conf.head al principio de /etc/resolv.conf
+_ub_mark="# DNS de este equipo (unbound)"
+_ub_mine() { [ ! -e /etc/resolv.conf.head ] || grep -qxF "$_ub_mark" /etc/resolv.conf.head; }
+_ub_on() {
+	ls /etc/rc.d/rc3.d/S??unbound >/dev/null 2>&1 || return 1
+	# con DNS puestos a mano en Ajustes, mandan esos
+	! grep -qE '^[[:space:]]*static[[:space:]]+domain_name_servers=' /etc/dhcpcd.conf 2>/dev/null
+}
+if _ub_mine; then
+	if _ub_on; then
+		printf '%s\nnameserver 127.0.0.1\n' "$_ub_mark" > /etc/resolv.conf.head
+	else
+		rm -f /etc/resolv.conf.head
+	fi
+fi
+# los nombres de la red de casa (nas.lan…) solo los conoce el router
+if $if_configured && $if_up && [ -n "$new_domain_name_servers" ]; then
+	_ub_to=
+	for _ub_x in $new_domain_name_servers; do
+		case "$_ub_x" in *[!0-9a-fA-F.:]*|127.*|::1) continue ;; esac
+		_ub_to="$_ub_to    forward-addr: $_ub_x
+"
+	done
+	if [ -n "$_ub_to" ]; then
+		_ub_new=$(for _ub_z in lan home home.arpa internal localdomain fritz.box; do printf 'forward-zone:\n    name: "%s"\n%s' "$_ub_z" "$_ub_to"; done)
+		if [ "$_ub_new" != "$(cat /run/unbound-local.conf 2>/dev/null)" ]; then
+			printf '%s\n' "$_ub_new" > /run/unbound-local.conf.new && chmod 644 /run/unbound-local.conf.new && mv -f /run/unbound-local.conf.new /run/unbound-local.conf
+			[ ! -S /run/unbound.ctl ] || unbound-control reload_keep_cache >/dev/null 2>&1 || true
+		fi
+	fi
+fi

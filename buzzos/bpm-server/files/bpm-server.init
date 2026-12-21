@@ -1,0 +1,29 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            bpm-server
+# Required-Start:      network
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   Servidor de repositorios de bpm
+### END INIT INFO
+# Configuración: /etc/bpm-server/bpm-server.conf (BPM_SERVER_ARGS=...)
+. /lib/lsb/init-functions
+PID=/run/bpm-server.pid
+BPM_SERVER_ARGS="--dir /srv/bpm --listen 0.0.0.0:8080 --key /etc/bpm-server/signing.key --token-file /etc/bpm-server/token"
+[ -f /etc/bpm-server/bpm-server.conf ] && . /etc/bpm-server/bpm-server.conf
+case "$1" in
+  start)
+    log_info_msg "Iniciando bpm-server..."
+    /usr/bin/bpm-server $BPM_SERVER_ARGS >>/var/log/bpm-server.log 2>&1 &
+    echo $! > $PID
+    sleep 1; kill -0 "$(cat $PID)" 2>/dev/null
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo bpm-server..."
+    [ -f $PID ] && kill "$(cat $PID)" 2>/dev/null; rm -f $PID
+    evaluate_retval ;;
+  restart) $0 stop; sleep 1; $0 start ;;
+  status)
+    if [ -f $PID ] && [ -d "/proc/$(cat $PID)" ]; then echo "bpm-server is running"; else echo "bpm-server is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

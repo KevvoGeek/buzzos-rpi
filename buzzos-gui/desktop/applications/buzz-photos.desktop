@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Fotos
+GenericName=Visor de imágenes
+Comment=Mira, gira y pasa tus fotos e imágenes
+Exec=buzz-photos %f
+Icon=image-viewer
+MimeType=image/png;image/jpeg;image/gif;image/webp;image/bmp;image/tiff;image/svg+xml;image/x-icon;

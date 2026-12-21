@@ -1,0 +1,18 @@
+name = "libcups"
+version = "2.4.21"
+description = "Cliente de impresión CUPS (solo la biblioteca)"
+license = "Apache-2.0"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/OpenPrinting/cups/releases/download/v2.4.21/cups-2.4.21-source.tar.gz"
+]
+sha256 = [
+  "7ec48cf2a818266a31f8c38cb4c986c689f7776605de83b352a55e7281bea70f"
+]
+build = '''
+cd cups-2.4.21
+./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --with-components=libcups --with-tls=openssl --with-dnssd=no --disable-gssapi --disable-dbus --without-systemd
+make
+make BUILDROOT=$PKG install
+rm -rf $PKG/var $PKG/run $PKG/etc/rc.d
+'''

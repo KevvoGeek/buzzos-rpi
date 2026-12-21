@@ -1,0 +1,4 @@
+# los usuarios del escritorio (grupo video) pueden apagar y reiniciar; el resto ni puede ejecutarlo
+perms() { chown root:video /usr/bin/bpower && chmod 4750 /usr/bin/bpower; }
+post_install() { perms; }
+post_upgrade() { perms; }

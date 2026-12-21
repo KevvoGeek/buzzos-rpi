@@ -1,0 +1,18 @@
+name = "fribidi"
+version = "1.0.18"
+description = "Algoritmo bidireccional de Unicode (texto árabe y hebreo)"
+license = "LGPL-2.1"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz"
+]
+sha256 = [
+  "1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f"
+]
+build = '''
+cd fribidi-1.0.18
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release --wrap-mode=nofallback -D docs=false -D tests=false
+ninja
+DESTDIR=$PKG ninja install
+'''

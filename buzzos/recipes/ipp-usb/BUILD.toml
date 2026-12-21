@@ -1,0 +1,20 @@
+name = "ipp-usb"
+version = "0.9.34"
+description = "Impresoras y escáneres USB sin controlador"
+license = "BSD-2-Clause"
+depends = ["buzzos-base", "avahi-libs", "libusb", "cups"]
+source = ["https://github.com/OpenPrinting/ipp-usb/archive/refs/tags/0.9.34.tar.gz", "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz"]
+sha256 = ["4f0ada8593fda3f4239a50fcf24a625842143039de97708281e7b8c0cdff201a", "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"]
+backup = ["etc/ipp-usb/ipp-usb.conf"]
+install = "ipp-usb.install"
+build = '''
+export GOROOT=$PWD/go GOPATH=$PWD/gp GOCACHE=$PWD/gc GOTOOLCHAIN=local PATH=$PWD/go/bin:$PATH
+cd ipp-usb-0.9.34
+go build -trimpath -ldflags "-s -w" -tags nethttpomithttp2 -mod=vendor
+install -Dm755 ipp-usb $PKG/usr/sbin/ipp-usb
+install -Dm644 -t $PKG/usr/share/ipp-usb/quirks ipp-usb-quirks/*
+# sin servicio Avahi: solo en este equipo
+sed -E 's/^( *dns-sd *=).*/\1 disable/; s/^( *interface *=).*/\1 loopback/; s/^( *device-log *=).*/\1 error/; s/^( *main-log *=).*/\1 error/; s/^( *console-log *=).*/\1 error/' ipp-usb.conf > c; grep -Eq '^ *dns-sd *= disable' c; install -Dm644 c $PKG/etc/ipp-usb/ipp-usb.conf
+install -Dm755 $RECIPE/ipp-usb.init $PKG/etc/rc.d/init.d/ipp-usb
+install -Dm644 LICENSE $PKG/usr/share/licenses/ipp-usb/LICENSE
+'''

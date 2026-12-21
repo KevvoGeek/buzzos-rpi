@@ -1,0 +1,19 @@
+name = "php"
+version = "8.6.1"
+description = "Lenguaje PHP: intérprete de órdenes y PHP-FPM para servidores web"
+license = "PHP-3.01"
+depends = ["buzzos-base", "libxml2", "curl"]
+source = ["https://www.php.net/distributions/php-8.6.1.tar.xz"]
+sha256 = ["0f10e14e6ba8727db99623ec63f71db63f7057bb64553b6da5b6332673cb95dd"]
+build = '''
+cd php-8.6.1
+./configure --prefix=/usr --sysconfdir=/etc/php --localstatedir=/var --with-config-file-path=/etc/php --with-config-file-scan-dir=/etc/php/conf.d   --enable-cli --enable-fpm --with-fpm-user=nobody --with-fpm-group=nogroup --disable-cgi --disable-phpdbg   --with-openssl --with-zlib --with-curl --enable-mbstring --disable-mbregex --enable-bcmath --enable-sockets --enable-pcntl --enable-exif --enable-calendar   --with-sqlite3 --with-pdo-sqlite --with-mysqli=mysqlnd --with-pdo-mysql=mysqlnd --with-readline --enable-opcache
+make
+make INSTALL_ROOT=$PKG install
+install -Dm644 php.ini-production $PKG/etc/php/php.ini
+mkdir -p $PKG/etc/php/conf.d
+[ -f $PKG/etc/php/php-fpm.conf.default ] && mv $PKG/etc/php/php-fpm.conf.default $PKG/etc/php/php-fpm.conf
+[ -f $PKG/etc/php/php-fpm.d/www.conf.default ] && mv $PKG/etc/php/php-fpm.d/www.conf.default $PKG/etc/php/php-fpm.d/www.conf
+rm -rf $PKG/var/run $PKG/.channels $PKG/.depdb* $PKG/.filemap $PKG/.lock $PKG/.registry
+install -Dm644 LICENSE $PKG/usr/share/licenses/php/LICENSE
+'''

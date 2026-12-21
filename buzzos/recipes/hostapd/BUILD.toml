@@ -1,0 +1,15 @@
+name = "hostapd"
+version = "2.12.2"
+description = "Punto de acceso Wi-Fi (WPA2/WPA3). BuzzOS Router lo maneja desde su web"
+license = "BSD-3-Clause"
+depends = ["buzzos-base", "libnl", "openssl", "wireless-regdb"]
+source = ["https://w1.fi/releases/hostapd-2.12.2.tar.gz"]
+sha256 = ["f5288647328d761c618929a5b3f012ab534bbaaff597975f4f53332126e31f44"]
+build = '''
+cd hostapd-2.12.2/hostapd
+cp $RECIPE/hostapd.config .config
+make BINDIR=/usr/sbin
+install -Dm755 -t $PKG/usr/sbin hostapd hostapd_cli
+install -Dm644 hostapd.8 $PKG/usr/share/man/man8/hostapd.8
+install -Dm644 ../COPYING $PKG/usr/share/licenses/hostapd/COPYING
+'''

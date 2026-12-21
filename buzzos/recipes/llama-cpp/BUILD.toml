@@ -1,0 +1,17 @@
+name = "llama-cpp"
+version = "1.2.0"
+description = "Modelos de lenguaje en tu equipo (llama.cpp); con llama-cpp-cuda usa la tarjeta NVIDIA"
+license = "MIT"
+depends = ["buzzos-base", "glibc", "openssl"]
+source = ["https://github.com/ggml-org/llama.cpp/archive/refs/tags/v1.2.0.tar.gz"]
+sha256 = ["37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895"]
+build = '''
+cd llama.cpp-1.2.0
+# los motores (CPU de cada tipo, CUDA) se cargan al usarlos desde /usr/lib/llama.cpp
+cmake -B b -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib/llama.cpp -DCMAKE_INSTALL_RPATH=/usr/lib/llama.cpp \
+  -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_BACKEND_DIR=/usr/lib/llama.cpp -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_NUMBER=0 -DLLAMA_BUILD_COMMIT=v1.2.0
+ninja -C b
+DESTDIR=$PKG ninja -C b install
+rm -rf $PKG/usr/include $PKG/usr/lib/llama.cpp/cmake $PKG/usr/lib/llama.cpp/pkgconfig $PKG/usr/lib/pkgconfig
+install -Dm644 LICENSE $PKG/usr/share/licenses/llama-cpp/LICENSE
+'''

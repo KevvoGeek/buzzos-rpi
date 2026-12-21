@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Música
+GenericName=Reproductor de música
+Comment=Escucha tu música
+Exec=buzz-music %F
+Icon=audio-player
+MimeType=audio/mpeg;audio/flac;audio/ogg;audio/opus;audio/mp4;audio/aac;audio/x-wav;audio/aiff;
+Actions=toggle;next;
+
+[Desktop Action toggle]
+Name=Reproducir o pausar
+Exec=buzz-music --toggle
+
+[Desktop Action next]
+Name=Siguiente canción
+Exec=buzz-music --next

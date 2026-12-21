@@ -1,0 +1,31 @@
+#!/bin/sh
+# Descarga el firmware de sintonizadores de TDT USB desde AndroidDvbDriver (commit fijo, sha256 comprobado)
+# y lo guarda con el nombre que piden los drivers de Linux. No va en el paquete: no tenemos permiso para redistribuirlo.
+# uso (root): dvb-firmware-get
+set -e
+C=e4c13a5b86ad5ef9be887df58226046dcb42dcd5
+U=https://raw.githubusercontent.com/martinmarinov/AndroidDvbDriver/$C/drivers/src/main/res/raw
+D=/usr/lib/firmware
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+n=0; mal=0
+while read -r sum src dst; do
+  [ -f "$D/$dst" ] && [ "$(sha256sum < "$D/$dst" | cut -d' ' -f1)" = "$sum" ] && continue
+  if curl -fsSL --retry 2 -o "$T/$src" "$U/$src" && [ "$(sha256sum < "$T/$src" | cut -d' ' -f1)" = "$sum" ]; then
+    install -Dm644 "$T/$src" "$D/$dst"; n=$((n+1))
+  else echo "dvb-firmware: no se pudo descargar $dst" >&2; mal=$((mal+1)); fi
+done <<'L'
+a8a5bbffb75a4cfc4be1c7c52b0c451650c9f7fd52b3ca169ccbf5a71cf40dcf dvbdemodsi2168a2001fw dvb-demod-si2168-a20-01.fw
+ba170ddaa937ca0750985ac1e5612d48145e3730abbf6f7c0b8e709965d6d155 dvbdemodsi2168a3001fw dvb-demod-si2168-a30-01.fw
+8507536630d75a316d0719d6b95c04b90c36baa5b457ad457c9bacadafcef134 dvbdemodsi2168b4001fw dvb-demod-si2168-b40-01.fw
+753e338163d10244837a2fa4ad1258e1f270e3040e21ffa574609814943437c9 dvbdemodsi2168d6001fw dvb-demod-si2168-d60-01.fw
+29cf0b0d20a3040f8e59b0ed548e9d3d54eda0b2d2869708f7bcee9d7cbf7e34 dvbtunersi2141a1001fw dvb-tuner-si2141-a10-01.fw
+6172e40e7884da28dc1cd08b1f082bf0339629f87d5eefbdc09dd232c1edf8e7 dvbtunersi2158a2001fw dvb-tuner-si2158-a20-01.fw
+fae8a70514f2fef906a01b90c934b01581a903326f32384b062fd8ccacd71613 dvbusbaf903502fw dvb-usb-af9035-02.fw
+2ce2f0da0054d64f14a5ec4a52f5e4ade2fcd9340f15df19516526eb3f6cae9a dvbusbit913501fw dvb-usb-it9135-01.fw
+b8ac24c7c2f8aae7a02c7b564fcb0278b962bb2523b75a3d1f6d2cc01bd7affd dvbusbit913502fw dvb-usb-it9135-02.fw
+5213a5a38872661277a2cc1b2dfdfe88faf06f41205f460f3b51857f0568b484 dvbusbit930301fw dvb-usb-it9303-01.fw
+5ad7bab687408a3b9ee4be358ef4c0a3458b38592cc50e3e75af770c3afb016f mn8847202fw dvb-demod-mn88472-02.fw
+3a9efa01ee9a5a3d05b94c72c93423f647cc2697e597270a019bb643f9f9a3ed mn8847301fw dvb-demod-mn88473-01.fw
+L
+echo "dvb-firmware: $n descargados, $mal fallidos"
+[ $mal = 0 ]

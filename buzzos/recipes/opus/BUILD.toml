@@ -1,0 +1,18 @@
+name = "opus"
+version = "1.6.1"
+description = "Códec de audio Opus"
+license = "BSD-3-Clause"
+depends = ["buzzos-base"]
+source = [
+  "https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz"
+]
+sha256 = [
+  "6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1"
+]
+build = '''
+cd opus-1.6.1
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release --wrap-mode=nofallback -D docs=disabled -D tests=disabled
+ninja
+DESTDIR=$PKG ninja install
+'''

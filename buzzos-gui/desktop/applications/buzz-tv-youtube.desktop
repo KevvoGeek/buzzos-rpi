@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=YouTube
+Comment=Vídeos y canales. App no oficial
+Exec=buzz-tv-youtube
+Icon=multimedia-video-player
+Categories=AudioVideo;Video;
+NoDisplay=true
+X-BuzzOS-TV=true
+X-BuzzOS-TV-Color=#7a2430

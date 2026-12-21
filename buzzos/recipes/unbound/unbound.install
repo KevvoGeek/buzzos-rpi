@@ -1,0 +1,20 @@
+_vivo() { [ "$(stat -Lc %d:%i /)" = "$(stat -Lc %d:%i /proc/1/root/ 2>/dev/null)" ]; }
+# que la red rehaga /etc/resolv.conf ya, sin soltar la dirección
+_red() { _vivo && [ -e /run/dhcpcd/pid ] && dhcpcd -n >/dev/null 2>&1 || true; }
+post_install() {
+  # el uid 88 es fijo: por él reconoce el cortafuegos las preguntas de unbound
+  getent group unbound >/dev/null || groupadd -g 88 unbound
+  getent passwd unbound >/dev/null || useradd -c 'DNS unbound' -d /var/lib/unbound -g unbound -s /bin/false -u 88 unbound
+  install -d -o unbound -g unbound -m755 /var/lib/unbound
+  [ -s /var/lib/unbound/root.key ] || install -o unbound -g unbound -m644 /usr/share/unbound/root.key /var/lib/unbound/root.key
+  bsvc enable unbound -p 20 >/dev/null 2>&1 || true
+  if _vivo; then bsvc start unbound >/dev/null 2>&1; _red; fi
+  true
+}
+# en BuzzOS Router, unbound lo lleva brouter: aquí no se toca
+post_upgrade() { [ -e /etc/buzzos-router ] && return 0; _vivo && bsvc restart unbound >/dev/null 2>&1 || true; }
+pre_remove() {
+  _vivo && bsvc stop unbound >/dev/null 2>&1; bsvc disable unbound >/dev/null 2>&1 || true
+  if grep -q '(unbound)' /etc/resolv.conf.head 2>/dev/null; then rm -f /etc/resolv.conf.head; sed -i '/(unbound)$/d; /^nameserver 127\.0\.0\.1$/d' /etc/resolv.conf; fi
+  true
+}

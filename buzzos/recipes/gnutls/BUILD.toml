@@ -1,0 +1,17 @@
+name = "gnutls"
+version = "3.8.14"
+description = "Biblioteca de conexiones seguras TLS"
+license = "LGPL-2.1"
+depends = ["buzzos-base", "nettle", "libtasn1", "ca-certificates"]
+source = [
+  "https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8/gnutls-3.8.14.tar.xz"
+]
+sha256 = [
+  "7e2d258071f5db9620aa7ff34259331d004f7beafa3eb18560cfaf60acfbf02a"
+]
+build = '''
+cd gnutls-3.8.14
+./configure --prefix=/usr --disable-static --disable-doc --disable-tests --disable-cxx --with-included-unistring --without-p11-kit --without-tpm --without-tpm2 --without-idn --with-default-trust-store-file=/etc/ssl/certs/ca-certificates.crt
+make
+make DESTDIR=$PKG install
+'''

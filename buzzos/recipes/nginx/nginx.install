@@ -1,0 +1,8 @@
+post_install() {
+  getent group nginx >/dev/null || groupadd -r nginx
+  getent passwd nginx >/dev/null || useradd -r -g nginx -d /var/lib/nginx -s /bin/false -c "nginx" nginx
+  install -d -o nginx -g nginx -m700 /var/lib/nginx; install -d -o nginx -g nginx -m750 /var/log/nginx
+  echo "nginx: está parado; actívalo con «bsvc enable nginx && bsvc start nginx»"
+}
+post_upgrade() { post_install >/dev/null; }
+pre_remove() { bsvc stop nginx >/dev/null 2>&1; bsvc disable nginx >/dev/null 2>&1 || true; }

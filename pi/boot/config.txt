@@ -1,0 +1,15 @@
+# config.txt de BuzzOS para Raspberry Pi 5 (lo lee el firmware de la placa al encender)
+# Documentación: https://www.raspberrypi.com/documentation/computers/config_txt.html
+arm_64bit=1
+kernel=kernel_2712.img
+# sin initramfs: el kernel ya trae ext4 y el lector de tarjetas
+auto_initramfs=0
+# gráficos con el driver libre (Mesa v3d): necesario para el escritorio y el modo TV
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
+disable_fw_kms_setup=1
+disable_overscan=1
+# audio por HDMI
+dtparam=audio=on
+# ventilador oficial y PCIe (NVMe): los gestiona el kernel
+[all]

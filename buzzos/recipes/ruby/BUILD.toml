@@ -1,0 +1,15 @@
+name = "ruby"
+version = "4.0.9"
+description = "Lenguaje Ruby, con gem y bundler"
+license = "BSD-2-Clause OR Ruby"
+depends = ["buzzos-base", "libyaml"]
+source = ["https://cache.ruby-lang.org/pub/ruby/4.0/ruby-4.0.9.tar.xz"]
+sha256 = ["a8057adb39f51ad6dc3106237504c93dd792bb515837b4fe7817ae21ed7e51f4"]
+build = '''
+cd ruby-4.0.9
+./configure --prefix=/usr --enable-shared --disable-install-doc --disable-install-rdoc --without-baseruby
+make
+make DESTDIR=$PKG install
+install -Dm644 COPYING $PKG/usr/share/licenses/ruby/COPYING
+install -Dm644 BSDL $PKG/usr/share/licenses/ruby/BSDL
+'''

@@ -1,0 +1,39 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            nvdriver
+# Required-Start:      $local_fs
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   Tarjetas NVIDIA (nvdriver)
+### END INIT INFO
+. /lib/lsb/init-functions
+MARK=/var/lib/nvdriver/cargando
+card() { for d in /sys/bus/pci/devices/*; do [ "$(cat $d/vendor)" = 0x10de ] && case $(cat $d/class) in 0x03*) return 0 ;; esac; done; return 1; }
+PID=/run/nvdriver-vigila.pid
+watch_on() { watch_off; setsid /usr/lib/nvdriver/vigila </dev/null >/dev/null 2>&1 & echo $! > $PID; }
+# solo si ese número sigue siendo el vigilante
+watch_off() { p=$(cat $PID 2>/dev/null) && [ "$(cat /proc/$p/comm 2>/dev/null)" = vigila ] && kill $p; rm -f $PID; }
+loaded() { [ -d /sys/module/nvidia_rs ]; }
+case "$1" in
+  start)
+    log_info_msg "Preparando la tarjeta NVIDIA..."
+    # ya cargado (nvdriver no siempre se deja descargar): basta con volver a poner los dispositivos
+    if loaded; then /usr/lib/nvdriver/bind_dev_nodes.sh --bind; rc=$?; watch_on; (exit $rc); evaluate_retval; exit; fi
+    card || { log_info_msg2 " no hay ninguna"; log_success_msg2; exit 0; }
+    # si el equipo se colgó la última vez que se cargó, no se repite en cada arranque
+    if [ -e $MARK ] && [ "$2" != forzar ]; then log_info_msg2 " la última vez no terminó; para reintentar: rm $MARK && bsvc start nvdriver"; log_failure_msg2; exit 1; fi
+    /usr/lib/nvdriver/firmware.sh || { log_failure_msg2; exit 1; }
+    mkdir -p /var/lib/nvdriver; : > $MARK; sync
+    modprobe nvidia_rs && /usr/lib/nvdriver/bind_dev_nodes.sh --bind; rc=$?
+    [ $rc = 0 ] && { rm -f $MARK; watch_on; }; (exit $rc); evaluate_retval ;;
+  stop)
+    log_info_msg "Soltando la tarjeta NVIDIA..."
+    watch_off; loaded || { log_success_msg2; exit 0; }
+    /usr/lib/nvdriver/bind_dev_nodes.sh --unbind
+    # con la tarjeta ya usada, el módulo suele quedarse en memoria hasta reiniciar: no es un error
+    timeout 20 rmmod nvidia_rs 2>/dev/null || log_info_msg2 " el driver seguirá en memoria hasta reiniciar"
+    log_success_msg2 ;;
+  restart) $0 stop; $0 start ;;
+  status) if loaded; then echo "nvdriver is running"; else echo "nvdriver is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

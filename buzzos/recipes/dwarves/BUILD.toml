@@ -1,0 +1,16 @@
+name = "dwarves"
+version = "1.32"
+description = "pahole y otras herramientas DWARF/BTF (necesarias para compilar el kernel con sched-ext)"
+license = "GPL-2.0-only"
+depends = ["buzzos-base", "libdw"]
+makedepends = ["cmake"]
+source = ["https://fedorapeople.org/~acme/dwarves/dwarves-1.32.tar.xz"]
+sha256 = ["319cbf319e9fc92065a5407ce47eb868d73566f3d4840a56832734e4579df947"]
+build = '''
+cd dwarves-1.32
+cmake -G Ninja -B build -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=Release -D __LIB=lib -D LIBBPF_EMBEDDED=ON -W no-dev
+ninja -C build
+DESTDIR=$PKG ninja -C build install
+rm -f $PKG/usr/lib/*.a
+install -Dm644 COPYING $PKG/usr/share/licenses/dwarves/COPYING
+'''

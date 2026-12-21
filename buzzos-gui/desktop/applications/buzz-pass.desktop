@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Buzz Pass
+Comment=Contraseñas cifradas
+Exec=buzz-pass
+Icon=passwords
+Categories=Utility;
+Keywords=contraseña;clave;gestor;password;2fa;

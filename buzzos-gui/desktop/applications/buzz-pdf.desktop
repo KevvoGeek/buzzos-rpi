@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PDF
+Comment=Ver documentos PDF
+Exec=buzz-pdf %f
+Icon=application-pdf
+Categories=Office;Viewer;
+MimeType=application/pdf;
+Keywords=pdf;leer;documento;

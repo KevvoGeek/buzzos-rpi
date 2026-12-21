@@ -1,0 +1,14 @@
+name = "libxshmfence"
+version = "1.3.3"
+description = "Memoria compartida para sincronizar con X"
+license = "MIT"
+depends = ["buzzos-base"]
+makedepends = ["xorgproto", "xtrans"]
+source = ["https://www.x.org/archive/individual/lib/libxshmfence-1.3.3.tar.xz"]
+sha256 = ["d4a4df096aba96fea02c029ee3a44e11a47eb7f7213c1a729be83e85ec3fde10"]
+build = '''
+cd libxshmfence-1.3.3
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+make
+make DESTDIR=$PKG install
+'''

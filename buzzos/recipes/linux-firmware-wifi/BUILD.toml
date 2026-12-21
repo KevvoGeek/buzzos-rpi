@@ -1,0 +1,31 @@
+name = "linux-firmware-wifi"
+version = "20261124"
+release = 2
+description = "Firmware de tarjetas WiFi: Intel, Realtek, MediaTek, Atheros y Broadcom"
+license = "Redistribuible (ver WHENCE)"
+depends = ["buzzos-base", "wireless-regdb"]
+source = [
+  "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.xz"
+]
+sha256 = [
+  "2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54"
+]
+strip = false
+build = '''
+cd linux-firmware-20261124
+python3 $RECIPE/pick-firmware.py $PKG/usr/lib/firmware
+# Raspberry Pi 5 (CYW43455): el firmware de RPi-Distro/firmware-nonfree (trixie), sin modificar. El genérico de
+# linux-firmware bloquea los canales 52-144 de 5 GHz, y no se ven las redes que los usan
+B=$PKG/usr/lib/firmware/brcm
+for m in 5-model-b 500 5-compute-module; do
+  N="$B/brcmfmac43455-sdio.raspberrypi,$m"; rm -f "$N.txt"
+  install -m644 $RECIPE/rpi/brcmfmac43455-sdio.txt "$N.txt"
+  install -m644 $RECIPE/rpi/cyfmac43455-sdio.clm_blob "$N.clm_blob"
+  install -m644 $RECIPE/rpi/cyfmac43455-sdio-standard.bin "$N.bin"
+done
+install -Dm644 $RECIPE/rpi/LICENSE.cypress $PKG/usr/share/licenses/linux-firmware-wifi/LICENSE.cypress-rpi
+[ -e $B/brcmfmac43455-sdio.bin ] || ln -s ../cypress/cyfmac43455-sdio.bin $B/brcmfmac43455-sdio.bin
+[ -e $B/brcmfmac43455-sdio.clm_blob ] || ln -s ../cypress/cyfmac43455-sdio.clm_blob $B/brcmfmac43455-sdio.clm_blob
+install -Dm644 WHENCE $PKG/usr/share/licenses/linux-firmware-wifi/WHENCE
+cp LICEN[CS]E.* $PKG/usr/share/licenses/linux-firmware-wifi/ 2>/dev/null || true
+'''

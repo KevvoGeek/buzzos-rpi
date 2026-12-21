@@ -1,0 +1,28 @@
+[package]
+name = "buzz-shell"
+version = "0.1.0"
+edition = "2021"
+description = "Escritorio de BuzzOS: compositor Wayland con barra, dock y lanzador (inspirado en Maui Shell)"
+license = "MIT"
+
+[dependencies]
+smithay = { version = "0.7.1", default-features = false, features = [
+  "wayland_frontend", "desktop", "renderer_gl", "backend_egl",
+  "backend_winit", "backend_drm", "backend_gbm", "backend_libinput", "backend_session_libseat", "backend_udev",
+] }
+tiny-skia = "0.12"
+resvg = "0.51"
+zune-jpeg = "0.5"   # fondos de pantalla JPEG
+fontdue = "0.9"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+libc = "0.2"
+serde = "1"
+zbus = "5"          # notificaciones (D-Bus)
+tracing = "0.1"
+bitflags = "2"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

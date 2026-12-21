@@ -1,0 +1,13 @@
+name = "whois"
+version = "5.6.6"
+description = "Consulta de quién es un dominio, una IP o un AS"
+license = "GPL-2.0"
+depends = ["buzzos-base"]
+source = ["https://github.com/rfc1036/whois/archive/refs/tags/v5.6.6.tar.gz"]
+sha256 = ["43d3b3cc64c75e8bd10aee6feff3906e9488ed335076d206e70f3b25bf644969"]
+build = '''
+cd whois-5.6.6
+make whois
+install -Dm755 whois $PKG/usr/bin/whois
+install -Dm644 COPYING $PKG/usr/share/licenses/whois/COPYING
+'''

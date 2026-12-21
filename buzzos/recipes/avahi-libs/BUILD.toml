@@ -1,0 +1,16 @@
+name = "avahi-libs"
+version = "0.8"
+description = "Bibliotecas cliente de Avahi (sin el servicio)"
+license = "LGPL-2.1-or-later"
+depends = ["buzzos-base", "dbus", "glib2"]
+source = ["https://github.com/avahi/avahi/releases/download/v0.8/avahi-0.8.tar.gz"]
+sha256 = ["060309d7a333d38d951bc27598c677af1796934dbd98e1024e7ad8de798fedda"]
+build = '''
+cd avahi-0.8
+./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-static --with-distro=none --disable-libdaemon --disable-libevent --disable-qt3 --disable-qt4 --disable-qt5 --disable-gtk --disable-gtk3 --disable-python --disable-mono --disable-monodoc --disable-gdbm --disable-dbm --disable-manpages --disable-autoipd --disable-introspection --disable-xmltoman
+make
+make DESTDIR=$PKG install
+find $PKG -name "*.la" -delete
+rm -rf $PKG/etc $PKG/run $PKG/var $PKG/usr/share/{avahi,locale} $PKG/usr/sbin
+install -d $PKG/usr/share/licenses/avahi-libs; cp LICENSE $PKG/usr/share/licenses/avahi-libs/
+'''

@@ -1,0 +1,9 @@
+post_install() {
+  getent group dhcpcd >/dev/null || groupadd -g 52 dhcpcd
+  getent passwd dhcpcd >/dev/null || useradd -c 'dhcpcd PrivSep' -d /var/lib/dhcpcd -g dhcpcd -s /bin/false -u 52 dhcpcd
+  install -d -o dhcpcd -g dhcpcd -m 700 /var/lib/dhcpcd
+  bsvc enable dhcpcd -p 21 >/dev/null 2>&1 || true
+}
+pre_remove() {
+  bsvc disable dhcpcd >/dev/null 2>&1 || true
+}

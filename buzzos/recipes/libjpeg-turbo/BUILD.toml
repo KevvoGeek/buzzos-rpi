@@ -1,0 +1,18 @@
+name = "libjpeg-turbo"
+version = "3.2.1"
+description = "Imágenes JPEG"
+license = "IJG AND BSD-3-Clause"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.1/libjpeg-turbo-3.2.1.tar.gz"
+]
+sha256 = [
+  "c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f"
+]
+build = '''
+cd libjpeg-turbo-3.2.1
+mkdir build && cd build
+cmake -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_BUILD_TYPE=RELEASE -D ENABLE_STATIC=FALSE -D CMAKE_INSTALL_DEFAULT_LIBDIR=lib -D CMAKE_SKIP_INSTALL_RPATH=ON ..
+make
+make DESTDIR=$PKG install
+'''

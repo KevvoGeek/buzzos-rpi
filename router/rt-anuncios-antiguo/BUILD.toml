@@ -1,0 +1,9 @@
+name = "rt-anuncios"
+version = "1.0"
+description = "Bloqueo de anuncios: Corta publicidad, rastreadores y webs con virus en toda la casa"
+license = "MIT"
+depends = ["brouter", "curl"]
+build = '''
+install -Dm644 $RECIPE/anuncios.toml $PKG/usr/share/brouter/complementos/anuncios.toml
+install -Dm755 $RECIPE/rt-anuncios $PKG/usr/lib/brouter/rt-anuncios
+'''

@@ -1,0 +1,10 @@
+# BIRD arranca al instalar pathvector y en cada inicio. Solo en un sistema en marcha: no al preparar una imagen (chroot)
+post_install() {
+  if [ "$(stat -Lc %d:%i / 2>/dev/null)" = "$(stat -Lc %d:%i /proc/1/root/ 2>/dev/null)" ]; then
+    bsvc enable bird >/dev/null 2>&1 || true
+    if bsvc start bird >/dev/null 2>&1; then echo "pathvector: BIRD está en marcha y arrancará con el equipo"
+    else echo "pathvector: BIRD no ha podido arrancar; mira «bsvc status bird» y /etc/bird/bird.conf"; fi
+  fi
+  echo "pathvector: copia /usr/share/doc/pathvector/pathvector.yml.example a /etc/pathvector.yml, pon tus datos y ejecuta «pathvector generate»"
+  echo "pathvector: conserva «default-route: false» y «kernel: export: false» si este equipo no es un router: sin ellas se queda sin internet"
+}

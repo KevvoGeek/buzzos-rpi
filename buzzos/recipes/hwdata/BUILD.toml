@@ -1,0 +1,16 @@
+name = "hwdata"
+version = "0.414"
+description = "Bases de datos de identificadores de hardware (PCI, USB, PNP)"
+license = "GPL-2.0"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/vcrhonek/hwdata/archive/v0.414/hwdata-0.414.tar.gz"
+]
+sha256 = [
+  "553944a95d4ffedab13745a16a9fa552394f05b273b4a8318b11b0d456b23159"
+]
+build = '''
+cd hwdata-0.414
+./configure --prefix=/usr --disable-blacklist
+make DESTDIR=$PKG install
+'''

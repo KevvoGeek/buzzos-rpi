@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Buzz Drop
+GenericName=Enviar archivos
+Comment=Envía archivos a otro de tus equipos o a un móvil
+Exec=buzz-drop %F
+Icon=document-send
+Categories=Network;FileTransfer;
+Keywords=enviar;compartir;móvil;teléfono;qr;archivos;

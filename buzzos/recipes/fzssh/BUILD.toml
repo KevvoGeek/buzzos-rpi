@@ -1,0 +1,18 @@
+name = "fzssh"
+version = "1.5.2"
+description = "Biblioteca SSH/SFTP de FileZilla"
+license = "AGPL-3.0"
+depends = ["buzzos-base", "libfilezilla", "nettle", "argon2"]
+source = [
+  "https://deb.debian.org/debian/pool/main/f/fzssh/fzssh_1.5.2.orig.tar.xz"
+]
+sha256 = [
+  "cd6cb4547124b4477fee0dd4d2726c2a059dd50a4668018445c5d2729ec0a845"
+]
+build = '''
+cd fzssh-1.5.2
+mkdir bpm-build && cd bpm-build
+meson setup .. --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nofallback 
+ninja
+DESTDIR=$PKG ninja install
+'''

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Impresoras
+Comment=Agregar impresoras y ver lo que queda por imprimir
+Exec=buzz-printers
+Icon=printer
+Categories=Settings;HardwareSettings;
+Keywords=impresora;imprimir;escáner;

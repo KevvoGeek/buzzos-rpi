@@ -1,0 +1,15 @@
+name = "libtiff"
+version = "4.7.2"
+description = "Biblioteca para imágenes TIFF"
+license = "libtiff"
+depends = ["buzzos-base", "libjpeg-turbo"]
+source = ["https://download.osgeo.org/libtiff/tiff-4.7.2.tar.xz"]
+sha256 = ["4996f0c4f93094719b1ca5c6279b20e588773ba8a247533e486416fb662ddb88"]
+build = '''
+cd tiff-4.7.2
+./configure --prefix=/usr --libdir=/usr/lib --disable-static --disable-tools --disable-tests --disable-contrib --disable-docs --disable-cxx
+make
+make DESTDIR=$PKG install
+find $PKG -name '*.la' -delete
+install -Dm644 LICENSE.md $PKG/usr/share/licenses/libtiff/LICENSE
+'''

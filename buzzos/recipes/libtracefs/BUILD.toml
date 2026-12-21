@@ -1,0 +1,14 @@
+name = "libtracefs"
+version = "1.8.4"
+description = "Biblioteca para usar el sistema de trazas del kernel (tracefs)"
+license = "LGPL-2.1-only"
+depends = ["buzzos-base", "libtraceevent"]
+source = ["libtracefs-1.8.4.tar.gz::https://git.kernel.org/pub/scm/libs/libtrace/libtracefs.git/snapshot/libtracefs-1.8.4.tar.gz"]
+sha256 = ["75187bad93e622c94c4a691173e45f08948d38b9a28e9b855b54a3e956d289a6"]
+build = '''
+cd libtracefs-1.8.4
+meson setup build --prefix=/usr --libdir=lib --buildtype=release -Ddoc=false
+ninja -C build
+DESTDIR=$PKG ninja -C build install
+install -Dm644 LICENSES/LGPL-2.1 $PKG/usr/share/licenses/libtracefs/LGPL-2.1
+'''

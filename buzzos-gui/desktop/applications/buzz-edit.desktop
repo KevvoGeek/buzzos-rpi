@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Editor de texto
+GenericName=Editor de texto
+Comment=Escribe y edita archivos de texto, con pestañas
+Exec=buzz-edit %F
+Icon=accessories-text-editor
+Categories=Utility;TextEditor;
+Keywords=texto;notas;bloc;editor;código;
+MimeType=text/plain;text/markdown;text/x-log;text/x-shellscript;application/json;application/xml;application/x-shellscript;

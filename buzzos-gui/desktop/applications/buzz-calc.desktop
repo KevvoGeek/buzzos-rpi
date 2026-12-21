@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calculadora
+GenericName=Calculadora
+Comment=Estándar, científica, de programador y conversor de unidades
+Exec=buzz-calc
+Icon=accessories-calculator
+Categories=Utility;Calculator;
+Keywords=calcular;sumar;porcentaje;convertir;unidades;hexadecimal;binario;

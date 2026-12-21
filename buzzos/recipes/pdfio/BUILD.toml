@@ -1,0 +1,15 @@
+name = "pdfio"
+version = "1.6.5"
+description = "Biblioteca para leer y escribir PDF"
+license = "Apache-2.0"
+depends = ["buzzos-base", "libpng"]
+source = ["https://github.com/michaelrsweet/pdfio/releases/download/v1.6.5/pdfio-1.6.5.tar.gz"]
+sha256 = ["2b9e1db7c4a72cbc896098a6682a1e51fc2bfb979f00bec8bb515ee79c338084"]
+build = '''
+cd pdfio-1.6.5
+./configure --prefix=/usr --libdir=/usr/lib --enable-shared --disable-static
+make
+make DESTDIR=$PKG install
+rm -rf $PKG/usr/share/doc
+install -Dm644 LICENSE $PKG/usr/share/licenses/pdfio/LICENSE
+'''

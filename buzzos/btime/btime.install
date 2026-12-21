@@ -1,0 +1,4 @@
+_vivo() { [ "$(stat -Lc %d:%i /)" = "$(stat -Lc %d:%i /proc/1/root/ 2>/dev/null)" ]; }
+post_install() { bsvc enable btime >/dev/null 2>&1 || true; _vivo && bsvc start btime >/dev/null 2>&1 || true; }
+post_upgrade() { _vivo && bsvc status btime >/dev/null 2>&1 && bsvc restart btime >/dev/null 2>&1 || true; }
+pre_remove() { _vivo && bsvc stop btime >/dev/null 2>&1; bsvc disable btime >/dev/null 2>&1 || true; }

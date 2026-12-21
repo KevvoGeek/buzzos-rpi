@@ -1,0 +1,25 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            seatd
+# Required-Start:      udev
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   Gestor de asientos para sesiones Wayland
+### END INIT INFO
+. /lib/lsb/init-functions
+PID=/run/seatd.pid
+case "$1" in
+  start)
+    log_info_msg "Iniciando seatd..."
+    /usr/bin/seatd -g video >/var/log/seatd.log 2>&1 &
+    echo $! > $PID
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo seatd..."
+    [ -f $PID ] && kill "$(cat $PID)" 2>/dev/null; rm -f $PID
+    evaluate_retval ;;
+  restart) $0 stop; sleep 1; $0 start ;;
+  status)
+    if [ -f $PID ] && [ -d "/proc/$(cat $PID)" ]; then echo "seatd is running"; else echo "seatd is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

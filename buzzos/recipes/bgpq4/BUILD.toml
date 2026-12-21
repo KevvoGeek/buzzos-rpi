@@ -1,0 +1,18 @@
+name = "bgpq4"
+version = "1.16"
+description = "Genera filtros BGP (prefijos y AS) a partir de los registros IRR"
+license = "BSD"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/bgp/bgpq4/archive/refs/tags/1.16/bgpq4-1.16.tar.gz"
+]
+sha256 = [
+  "c228e44bb62141851e7213563b5800b9b7b56d183f71563d5f0fe1ecdf57709e"
+]
+build = '''
+cd bgpq4-1.16
+./bootstrap
+./configure --prefix=/usr
+make
+make DESTDIR=$PKG install
+'''

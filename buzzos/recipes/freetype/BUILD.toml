@@ -1,0 +1,19 @@
+name = "freetype"
+version = "2.15.0"
+description = "Motor de renderizado de fuentes"
+license = "FTL"
+depends = ["buzzos-base", "libpng"]
+source = [
+  "https://downloads.sourceforge.net/freetype/freetype-2.15.0.tar.xz"
+]
+sha256 = [
+  "93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5"
+]
+build = '''
+cd freetype-2.15.0
+sed -ri "s:.*(AUX_MODULES.*valid):\1:" modules.cfg
+sed -r "s:.*(#.*SUBPIXEL_RENDERING) .*:\1:" -i include/freetype/config/ftoption.h
+./configure --prefix=/usr --disable-static --enable-freetype-config --with-harfbuzz=no --with-brotli=no
+make
+make DESTDIR=$PKG install
+'''

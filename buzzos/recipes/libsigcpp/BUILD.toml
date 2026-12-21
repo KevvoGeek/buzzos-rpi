@@ -1,0 +1,18 @@
+name = "libsigcpp"
+version = "2.12.1"
+description = "Señales y respuestas para C++ (libsigc++ 2)"
+license = "LGPL-2.1"
+depends = ["buzzos-base"]
+source = [
+  "https://download.gnome.org/sources/libsigc++/2.12/libsigc++-2.12.1.tar.xz"
+]
+sha256 = [
+  "a9dbee323351d109b7aee074a9cb89ca3e7bcf8ad8edef1851f4cf359bd50843"
+]
+build = '''
+cd libsigc++-2.12.1
+mkdir bpm-build && cd bpm-build
+meson setup .. --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nofallback -D build-examples=false -D build-tests=false -D build-documentation=false
+ninja
+DESTDIR=$PKG ninja install
+'''

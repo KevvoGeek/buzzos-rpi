@@ -1,0 +1,8 @@
+[package]
+name = "bpower"
+description = "Apagar y reiniciar BuzzOS desde el escritorio sin ser root (setuid, grupos video o wheel)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

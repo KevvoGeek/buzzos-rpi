@@ -1,0 +1,32 @@
+# /etc/systemd/system/buzzster-minio.service — archivos cifrados de TwoDrive. Solo escucha en este equipo
+[Unit]
+Description=MinIO para Buzzster
+After=network-online.target
+
+[Service]
+User=buzzster-s3
+Group=buzzster-s3
+EnvironmentFile=/etc/buzzster/minio.env
+ExecStart=/usr/local/bin/buzzster-minio server --address 127.0.0.1:9100 --console-address 127.0.0.1:9101 /var/lib/buzzster-s3
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/buzzster-s3
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

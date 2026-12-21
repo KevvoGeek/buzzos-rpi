@@ -1,0 +1,13 @@
+name = "libva-utils"
+version = "2.24.0"
+description = "vainfo: qué vídeos puede decodificar tu tarjeta"
+license = "MIT"
+depends = ["buzzos-base", "libva", "libdrm"]
+source = ["https://github.com/intel/libva-utils/archive/refs/tags/2.24.0.tar.gz"]
+sha256 = ["bf959a1ced3cde8176a7ff50ad358ee98e93301ac068581a8b2617c5b83afcb3"]
+build = '''
+cd libva-utils-2.24.0
+meson setup b --prefix=/usr --buildtype=release -D x11=false -D wayland=false -D drm=true -D tests=false
+ninja -C b vainfo/vainfo
+install -Dm755 b/vainfo/vainfo $PKG/usr/bin/vainfo
+'''

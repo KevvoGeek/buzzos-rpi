@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+GenericName=Terminal
+Comment=Línea de órdenes con pestañas
+Exec=buzz-terminal
+Icon=utilities-terminal
+Categories=System;TerminalEmulator;
+Keywords=consola;shell;bash;terminal;

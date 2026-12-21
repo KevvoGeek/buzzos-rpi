@@ -1,0 +1,18 @@
+name = "xkeyboard-config"
+version = "2.49"
+description = "Base de datos de distribuciones de teclado (XKB)"
+license = "MIT"
+depends = ["buzzos-base"]
+source = [
+  "https://anduin.linuxfromscratch.org/BLFS/xkeyboard/xkeyboard-config-2.49.tar.xz"
+]
+sha256 = [
+  "c49cb51f26d6c3061d329fd2771ce429fe6de20eba295f4e3abd8950252ac845"
+]
+build = '''
+cd xkeyboard-config-2.49
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release 
+ninja
+DESTDIR=$PKG ninja install
+'''

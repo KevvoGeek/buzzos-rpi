@@ -1,0 +1,13 @@
+[package]
+name = "bpm-server"
+description = "Servidor de repositorios de bpm (BuzzOS): sirve, indexa, firma y recibe paquetes"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bpm = { path = "../bpm" }
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+tiny_http = "0.12"
+toml = "0.8"

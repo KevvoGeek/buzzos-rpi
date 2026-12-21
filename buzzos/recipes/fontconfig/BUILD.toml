@@ -1,0 +1,18 @@
+name = "fontconfig"
+version = "2.18.4"
+description = "Configuración y búsqueda de fuentes"
+license = "MIT"
+depends = ["buzzos-base", "freetype"]
+source = [
+  "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.18.4/fontconfig-2.18.4.tar.xz"
+]
+sha256 = [
+  "95013637eff5f81d4871dd16cd098c273264c16d0f9f0b27cc43b81b2794bee3"
+]
+install = "fontconfig.install"
+build = '''
+cd fontconfig-2.18.4
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-docs --disable-static
+make
+make DESTDIR=$PKG install
+'''

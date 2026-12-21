@@ -1,0 +1,731 @@
+El router no contesta	The router is not responding
+La sesión ha caducado	Your session has expired
+Error {}	Error {}
+Contraseña	Password
+Repítela	Repeat it
+Repite la contraseña	Repeat the password
+Empezar	Get started
+Entrar	Sign in
+Las dos contraseñas no son iguales	The two passwords do not match
+Elige la contraseña para administrar el router. Mínimo 10 caracteres.	Choose the password to manage the router. At least 10 characters.
+Escribe la contraseña de administración	Enter the administration password
+Resumen	Overview
+Red local	Local network
+Rutas	Routes
+Cortafuegos	Firewall
+Abrir puertos	Port forwarding
+Tienda	Store
+Equipos	Devices
+Sistema	System
+Barra de tareas	Taskbar
+Inicio	Start
+Todo el router	All apps
+Administrador	Administrator
+Salir	Sign out
+Minimizar	Minimize
+Maximizar	Maximize
+Cerrar	Close
+¿Todo sigue funcionando?	Is everything still working?
+El cambio ya está puesto. Si no lo confirmas, se deshace solo: así no te quedas sin acceso al router.	The change is already live. If you do not confirm it, it will be undone automatically, so you cannot lock yourself out.
+Cambios guardados	Changes saved
+Conservar los cambios	Keep changes
+Se ha vuelto a lo de antes	Previous settings restored
+Deshacer	Undo
+Se deshará en {} segundos	Will be undone in {} seconds
+Descartar	Discard
+Aplicar	Apply
+Aceptar	OK
+Cancelar	Cancel
+Quitar	Remove
+Editar	Edit
+Casa	Home
+El router	The router
+Código QR del Wi-Fi	Wi-Fi QR code
+Enfócalo con la cámara del móvil	Point your phone camera at it
+Te damos la bienvenida	Welcome
+En dos pasos tienes el router listo. Todo se puede cambiar después.	Your router will be ready in two steps. You can change everything later.
+Funciona: {}	Working: {}
+Todavía sin conexión. Mira el cable o cambia el tipo	Not connected yet. Check the cable or change the type
+Tipo de conexión	Connection type
+Automática (lo normal)	Automatic (most common)
+Usuario	User name
+IP y máscara	IP and mask
+IP fija	Static IP
+Puerta de enlace	Gateway
+Tu Wi-Fi	Your Wi-Fi
+Ponle el nombre y la contraseña que quieras. Al terminar, los equipos tendrán que volver a conectarse con ellos.	Choose a name and password. When you finish, your devices will have to reconnect using them.
+Nombre	Name
+Contraseña (8 o más; vacía: la de ahora)	Password (8 or more; empty: keep current)
+Atrás	Back
+Conéctate ahora al Wi-Fi «{}» y vuelve a esta página para confirmar	Now connect to the Wi-Fi network “{}” and come back to this page to confirm
+Siguiente	Next
+Terminar	Finish
+Tráfico de internet de los últimos dos minutos	Internet traffic over the last two minutes
+Equipos conectados	Connected devices
+en la red de casa	on the home network
+Procesador	Processor
+Memoria	Memory
+Temperatura	Temperature
+Tráfico de internet	Internet traffic
+Bajada	Download
+Subida	Upload
+Conectado	Connected
+Sin conexión	Disconnected
+Sin dirección	No address
+{} · encendido hace {}	{} · up for {}
+Cómo se conecta el router a internet. Si va detrás del router de tu operadora, déjalo en automático.	How the router connects to the internet. If it sits behind your ISP's router, leave it on automatic.
+Lo indica tu operadora	Your ISP tells you which one
+Automática (DHCP)	Automatic (DHCP)
+Por ejemplo, 192.168.1.2/24	For example, 192.168.1.2/24
+Déjala vacía para no cambiarla	Leave empty to keep the current one
+IPv6 en casa	IPv6 at home
+El cortafuegos protege igual que con IPv4	The firewall protects you just like with IPv4
+Automático (de la operadora)	Automatic (from the ISP)
+Prefijo propio	My own prefix
+Apagado	Off
+Ahora	Current
+La operadora no ha dado prefijo	The ISP has not provided a prefix
+Prefijo de casa	Home prefix
+Un /64	A /64
+IP del router en internet	Router IP on the internet
+Vacía si no te han dado	Empty if you were not given one
+Avanzado	Advanced
+Puerto	Port
+Por dónde entra internet	Where the internet comes in
+VLAN de internet	Internet VLAN
+0: sin VLAN. Necesita un switch gestionable	0: no VLAN. Needs a managed switch
+Por dónde van los equipos de casa y qué direcciones reciben.	How home devices connect and which addresses they get.
+Los equipos se conectan por	Devices connect through
+El Wi-Fi del router	The router's Wi-Fi
+Wi-Fi y switch normal	Wi-Fi and a plain switch
+Wi-Fi y switch con VLAN	Wi-Fi and a VLAN switch
+Wi-Fi y puertos propios	Wi-Fi and dedicated ports
+Puertos de casa	Home ports
+Los demás equipos se enchufan aquí	Other devices plug in here
+Con un switch normal, internet y tus equipos comparten el cable. Funciona, pero el router no puede proteger ni aislar a los equipos por cable. Además, tienes que apagar el DHCP del router de la operadora y poner una IP fija en Internet.	With a plain switch, the internet and your devices share the wire. It works, but the router cannot protect or isolate wired devices. You also have to turn off DHCP on the ISP's router and set a static IP under Internet.
+En el switch: el puerto de la operadora, sin etiqueta en la VLAN de internet; el del router, con esa VLAN etiquetada y la de casa sin etiqueta; el resto, solo en la de casa.	On the switch: ISP port untagged in the internet VLAN; Raspberry Pi port with that VLAN tagged and the home VLAN untagged; all other ports only in the home VLAN.
+El cable solo trae internet y la red de casa va por el Wi-Fi: es lo más seguro con un switch normal.	The cable only carries the internet and the home network runs over Wi-Fi: the safest choice with a plain switch.
+IP del router	Router IP
+Con ella abres esta página	Use it to open this page
+Nombre de la red	Network name
+El router será router.{}	The router will be router.{}
+Direcciones automáticas (DHCP)	Automatic addresses (DHCP)
+Reparte desde y hasta	Hand out from and to
+El último número de la IP	Last number of the IP
+Duración	Lease time
+En horas	In hours
+La antena del router llega a los equipos cercanos. Para toda la casa, usa un punto de acceso aparte.	The Raspberry Pi antenna reaches nearby devices. To cover the whole house, use a separate access point.
+Entre 8 y 63 caracteres. Vacía: no se cambia	8 to 63 characters. Empty: unchanged
+También WPA3	WPA3 as well
+Más seguro. Los equipos antiguos siguen con WPA2	More secure. Older devices keep using WPA2
+Conectar un móvil	Connect a phone
+Enfoca el código con la cámara	Point the camera at the code
+Ver código QR	Show QR code
+Radio	Radio
+Banda	Band
+Solo una a la vez	Only one at a time
+5 GHz (más rápida)	5 GHz (faster)
+2,4 GHz (llega más lejos)	2.4 GHz (longer range)
+Canal	Channel
+País	Country
+Decide qué canales son legales	Determines which channels are legal
+Ruta nueva	New route
+Editar ruta	Edit route
+Red de destino	Destination network
+10.20.0.0/16 o 2001:db8::/32	10.20.0.0/16 or 2001:db8::/32
+Se llega por (IP)	Next hop (IP)
+Métrica (0: automática)	Metric (0: automatic)
+Faltan el destino o el salto	Destination or next hop missing
+Tus rutas	Your routes
+Rutas estáticas	Static routes
+Para llegar a redes que están detrás de otro equipo. Valen IPv4 e IPv6.	To reach networks behind another device. IPv4 and IPv6 both work.
+Destino	Destination
+Por	Via
+Sin nombre	Unnamed
+No has añadido rutas: el router ya sabe llegar a casa y a internet.	You have not added any routes: the router already knows how to reach home and the internet.
+Tabla activa	Active table
+Cargando…	Loading…
+Se ven {} de {} rutas	Showing {} of {} routes
+{} rutas	{} routes
+Interfaz	Interface
+Origen	Source
+Directa	Direct
+Tuya	Yours
+Conectada	Connected
+Operadora	ISP
+no se reenvía	not forwarded
+Las rutas que usa el router ahora mismo.	The routes the router is using right now.
+Upstream: me da internet	Upstream: gives me internet
+Peer: intercambio directo	Peer: direct exchange
+Downstream: yo le doy internet	Downstream: I give them internet
+Route server de un IXP	IXP route server
+Cliente de mi route server	Client of my route server
+iBGP: otro router mío	iBGP: another router of mine
+Vecino nuevo	New neighbor
+Editar vecino	Edit neighbor
+Su número de AS	Their AS number
+Su IP (4 o 6)	Their IP (4 or 6)
+Qué es	Role
+Contraseña (vacía: no se cambia)	Password (empty: unchanged)
+Máximo de prefijos (0: normal)	Prefix limit (0: default)
+AS-SET (solo downstream)	AS-SET (downstream only)
+AS-EJEMPLO	AS-EXAMPLE
+Repetir mi AS al anunciar	Prepend my AS when announcing
+No está conectado directamente (multihop)	Not directly connected (multihop)
+Red privada o laboratorio: sin filtros de internet	Private network or lab: no internet filters
+Faltan el nombre, el AS o la IP	Name, AS or IP missing
+Vecinos	Neighbors
+Sin aplicar	Not applied
+Vecinos BGP	BGP neighbors
+Con quién intercambia rutas este router. Lo gestionan Pathvector y BIRD, con filtros de internet y RPKI ya puestos.	Who this router exchanges routes with. Managed by Pathvector and BIRD, with internet filters and RPKI already in place.
+Estado	Status
+Recibe / anuncia	Received / announced
+Todavía no hay vecinos. Necesitas un número de AS propio, o uno privado para un laboratorio. Para DN42 hay una app aparte.	No neighbors yet. You need your own AS number, or a private one for a lab. DN42 has its own app.
+Mi red	My network
+Quién eres y qué anuncias.	Who you are and what you announce.
+Número de AS	AS number
+Identificador del router	Router ID
+Una IPv4 tuya	One of your IPv4 addresses
+Prefijos que anuncio	Prefixes I announce
+Separados por comas, IPv4 e IPv6	Comma separated, IPv4 and IPv6
+Comportamiento	Behavior
+Usar las rutas aprendidas	Use learned routes
+Apagado, solo se miran	When off, they are only listed
+Aceptar la ruta por defecto	Accept the default route
+De tus upstream	From your upstreams
+Comprobar con RPKI	Validate with RPKI
+Rechaza los prefijos anunciados por quien no es su dueño	Rejects prefixes announced by someone who does not own them
+Nombre (minúsculas, sin espacios)	Name (lowercase, no spaces)
+Su servidor y puerto	Their server and port
+ejemplo.net:20001	example.net:20001
+Mi puerto (UDP)	My port (UDP)
+Qué le doy	What I send them
+Completo: todo, lo normal en DN42	Full: everything, the usual in DN42
+Upstream: solo lo mío y mis downstream	Upstream: only mine and my downstreams
+Peer: solo lo mío y mis downstream	Peer: only mine and my downstreams
+Downstream: todo, y prefiero lo suyo	Downstream: everything, and I prefer theirs
+Route server o recolector	Route server or collector
+Su clave pública de WireGuard	Their WireGuard public key
+Su IP en el túnel	Their IP in the tunnel
+Mi IP en el túnel	My IP in the tunnel
+Faltan el nombre, el AS, la clave o la IP	Name, AS, key or IP missing
+Una red de aficionados para aprender enrutamiento de verdad. Cada vecino va por su propio túnel WireGuard y nada se mezcla con internet.	A hobbyist network for learning real routing. Each neighbor has its own WireGuard tunnel and nothing mixes with the internet.
+Conectarse a DN42	Connect to DN42
+Rellena antes «Mi red»	Fill in “My network” first
+Servidor	Server
+Llama él	They connect to us
+Todavía no hay vecinos. Pide a alguien de DN42 que se conecte contigo y dale los datos de «Mi red».	No neighbors yet. Ask someone on DN42 to peer with you and give them the details in “My network”.
+Mi red en DN42	My DN42 network
+Son los datos con los que te registraste en el registro de DN42 (dn42.dev). Sin registrarte, los demás rechazarán tus rutas.	The details you registered in the DN42 registry (dn42.dev). Without registering, others will reject your routes.
+De 4242420000 a 4242423999	From 4242420000 to 4242423999
+Mi red IPv4	My IPv4 network
+Una de esa red	One from that network
+Mi red IPv6	My IPv6 network
+Opcional	Optional
+Mi clave pública	My public key
+Dásela a tus vecinos, con tu puerto y tu IP	Give it to your neighbors, with your port and IP
+Desde casa	From home
+Los equipos de casa entran en DN42	Home devices can access DN42
+Salen con la IP del router; nadie de DN42 llega a ellos	They use the router's IP; nobody on DN42 can reach them
+Nombres .dn42	.dn42 names
+Los contestan los servidores de DN42	Answered by the DN42 servers
+Abrir un puerto	Open a port
+Editar puerto	Edit port
+Protocolo	Protocol
+Puertos de fuera	External ports
+443 o 3000-3010	443 or 3000-3010
+Equipo de casa (IP)	Home device (IP)
+Puerto del equipo (0: el mismo)	Device port (0: same)
+Faltan los puertos o el equipo	Ports or device missing
+Deja que desde internet se llegue a un equipo de casa. Abre solo lo imprescindible: para entrar tú desde fuera es mejor una VPN.	Lets the internet reach a home device. Open only what you must: to connect yourself from outside, a VPN is better.
+Desde fuera	From outside
+Llega a	Goes to
+No hay ningún puerto abierto: desde internet no se ve nada de casa.	No open ports: nothing at home is visible from the internet.
+Regla nueva	New rule
+Editar regla	Edit rule
+Qué hace	Action
+Bloquear	Block
+Permitir	Allow
+Cualquiera	Any
+TCP y UDP	TCP and UDP
+Desde	From
+Hacia	To
+IP de origen (4 o 6)	Source IP (4 or 6)
+IP de destino	Destination IP
+Puertos	Ports
+Todos	All
+Apuntarlo en el registro	Log it
+El origen y el destino tienen que ser distintos	Source and destination must be different
+Protección	Protection
+Lo que llega de internet sin haberlo pedido se bloquea siempre. La web de administración solo se abre desde casa.	Unrequested traffic from the internet is always blocked. This page can only be opened from home.
+De fábrica	Default
+Solo la web, DNS, DHCP y ping	Only this page, DNS, DHCP and ping
+Bloqueado, salvo los puertos abiertos	Blocked, except open ports
+Permitido	Allowed
+Bloqueado	Blocked
+Opciones	Options
+Contestar al ping desde internet	Answer pings from the internet
+Apagado, el router no se deja ver	When off, the router stays hidden
+Apuntar lo que se bloquea	Log blocked traffic
+Como mucho, cinco por segundo	Five per second at most
+Reglas	Rules
+Se miran de arriba abajo y vale la primera que coincide. Van antes que lo de fábrica.	Checked top to bottom; the first match wins. They come before the defaults.
+Acción	Action
+Camino	Path
+Qué	What
+Todo	Everything
+Subir	Move up
+No has añadido reglas: se aplica la protección de fábrica.	You have not added any rules: the default protection applies.
+Lo que se carga	Loaded ruleset
+Reglas de nftables	nftables rules
+Lo que tiene puesto ahora el router.	What the router is running right now.
+Sí	Yes
+No	No
+Quitando…	Removing…
+Instalando…	Installing…
+Actualizar	Update
+Ajustes	Settings
+Encendido	On
+Instalar	Install
+Funciones nuevas para el router. Vienen firmadas del repositorio de BuzzOS y se quitan igual de fácil.	New features for the router. Signed, from the BuzzOS repository, and just as easy to remove.
+Instalados	Installed
+Disponibles	Available
+Ya los tienes todos	You already have them all
+Todavía no hay lista. Pulsa «Buscar novedades»	No list yet. Press “Check for new ones”
+Buscando…	Checking…
+Buscar novedades	Check for new ones
+Los que están o han estado en la red de casa. Puedes ponerles nombre, guardarles siempre la misma IP o cortarles internet.	Devices that are or have been on the home network. You can name them, reserve their IP or cut their internet.
+Equipo	Device
+Equipo {}	Device {}
+Desconectado	Disconnected
+reservada	reserved
+Nombre (letras, números y guiones)	Name (letters, digits and hyphens)
+Guardarle siempre esta IP (vacía: automática)	Always reserve this IP (empty: automatic)
+Todavía no se ha conectado ningún equipo.	No device has connected yet.
+Información	About
+Versión	Version
+Disco	Disk
+{} de {}	{} of {}
+hace {}	for {}
+Actualizaciones	Updates
+Instalando. No apagues el router	Installing. Do not turn off the router
+Volviendo a la versión anterior. No apagues el router	Going back to the previous version. Do not turn off the router
+Reiniciando. En un minuto vuelve a estar listo	Restarting. It will be ready again in a minute
+Falta reiniciar	Restart needed
+Lo nuevo empieza a usarse al reiniciar. Internet se corta cerca de un minuto	The new version starts after a restart. The internet goes down for about a minute
+Reiniciar ahora	Restart now
+Trabajando…	Working…
+Hay 1 actualización	1 update available
+Hay {} actualizaciones	{} updates available
+El router está al día	The router is up to date
+Última búsqueda: {}	Last checked: {}
+Todavía no se ha buscado	Not checked yet
+Buscar	Check
+¿Instalar las actualizaciones?	Install the updates?
+Internet sigue funcionando mientras se instalan. Luego habrá que reiniciar. No apagues el router.	The internet keeps working while they install. A restart is needed afterwards. Do not turn off the router.
+Paquete	Package
+Nueva	New
+Si algo va mal	If something goes wrong
+Volver a la versión anterior	Go back to the previous version
+Deshace la actualización del {}	Undoes the update from {}
+¿Volver a la versión anterior?	Go back to the previous version?
+Se deshace la última actualización y lo que hayas instalado después. Tu configuración no cambia.	The last update, and anything installed after it, will be undone. Your settings do not change.
+Volver	Go back
+Vienen firmadas del repositorio de BuzzOS. Antes de instalar se guarda lo que había.	Signed, from the BuzzOS repository. The current version is saved before installing.
+Automático	Automatic
+Qué hacer con las novedades	What to do with updates
+Buscar y avisar	Check and notify
+Instalar de madrugada	Install at night
+Nada	Nothing
+A qué hora	At what time
+Si hace falta, el router se reinicia a esa hora	The router restarts at that time if needed
+Certificado	Certificate
+El router cifra su web con un certificado propio, por eso el navegador avisa. Si instalas este en tus equipos, deja de avisar. Solo vale para tu router: no sirve para ninguna otra web.	The router encrypts this page with its own certificate, which is why your browser warns you. Install this one on your devices and the warning goes away. It is only valid for your router, not for any other site.
+Descargar certificado	Download certificate
+Al cambiarla se cierran las demás sesiones.	Changing it signs out all other sessions.
+Contraseña actual	Current password
+Contraseña nueva	New password
+Mínimo 10 caracteres	At least 10 characters
+Contraseña cambiada	Password changed
+Cambiar	Change
+Idioma	Language
+Bloqueo de anuncios	Ad blocking
+Corta publicidad y rastreadores en todos los equipos de casa, sin instalar nada en ellos	Blocks ads and trackers on every device at home, with nothing to install on them
+Corta publicidad, rastreadores y webs con virus en toda la casa	Blocks ads, trackers and malware sites for the whole home
+Corta publicidad, rastreadores y webs con virus en todos los equipos de casa, sin instalar nada en ellos	Blocks ads, trackers and malware sites on every device at home, with nothing to install on them
+Qué bloquear	What to block
+Qué bloquear ({})	What to block ({})
+Qué bloquear (Listas de StevenBlack, que se actualizan cada día)	What to block (StevenBlack lists, updated daily)
+Anuncios y virus	Ads and malware
+También apuestas	Gambling too
+También apuestas y contenido adulto	Gambling and adult content too
+Webs que nunca se bloquean (Separadas por espacios, por si alguna deja de funcionar)	Sites that are never blocked (space separated, in case one stops working)
+Medidor de velocidad	Speed meter
+Mide la velocidad real entre tus equipos y el router	Measures the real speed between your devices and the router
+Mide la velocidad real entre tus equipos y el router, con cualquier app compatible con iperf3	Measures the real speed between your devices and the router, with any iperf3 app
+Puerto (En la app del móvil, pon la IP del router y este puerto)	Port (enter the router's IP and this port in the phone app)
+«{}»: iBGP es para tus propios routers, con tu mismo AS; los demás llevan otro	“{}”: iBGP is for your own routers, with your same AS; all others use a different one
+«{}» no es un salto válido para {}	“{}” is not a valid next hop for {}
+«{}» no es una dirección MAC	“{}” is not a MAC address
+Como mucho, 10 repeticiones del AS	10 AS prepends at most
+Complemento no válido	Invalid add-on
+{}: «{}» no es válido	{}: “{}” is not valid
+Con internet y la casa por el mismo cable, internet tiene que llevar una IP fija (o PPPoE), y el DHCP del otro router tiene que estar apagado	With the internet and home on the same wire, the internet needs a static IP (or PPPoE), and DHCP on the other router must be off
+Con «{}» hace falta también tu dirección fe80:: del túnel, distinta de la suya	“{}” also needs your own fe80:: tunnel address, different from theirs
+Con un switch gestionable hay que indicar la VLAN de internet	With a managed switch you must enter the internet VLAN
+Con un switch normal no se pueden usar VLAN	VLANs cannot be used with a plain switch
+Confirma antes el cambio pendiente	Confirm the pending change first
+Contraseña incorrecta	Wrong password
+Datos no válidos	Invalid data
+Datos no válidos: {}	Invalid data: {}
+Demasiados intentos: espera {} segundos	Too many attempts: wait {} seconds
+Dirección no válida en la regla «{}»	Invalid address in rule “{}”
+Dos equipos comparten la MAC {} o su IP	Two devices share the MAC {} or its IP
+El destino «{}» no es una red: por ejemplo 10.20.0.0/16	Destination “{}” is not a network: for example 10.20.0.0/16
+El destino de «{}» tiene que ser un equipo de casa	The target of “{}” must be a home device
+El identificador del router es una IPv4, por ejemplo la pública	The router ID is an IPv4 address, for example the public one
+El nombre «{}» solo puede llevar letras, números y guiones	The name “{}” may only contain letters, digits and hyphens
+El nombre de la red solo puede llevar letras, números y guiones	The network name may only contain letters, digits and hyphens
+El nombre de una regla es demasiado largo	A rule name is too long
+El nombre de una ruta es demasiado largo	A route name is too long
+El nombre del vecino «{}» empieza por letra y solo lleva letras, números y guiones	The neighbor name “{}” must start with a letter and contain only letters, digits and hyphens
+El nombre del Wi-Fi tiene entre 1 y 32 letras	The Wi-Fi name must be 1 to 32 characters
+El nombre o el puerto de «{}» ya lo usa otro vecino	The name or port of “{}” is already used by another neighbor
+El nombre «{}» lleva hasta 11 letras minúsculas o números	The name “{}” must be up to 11 lowercase letters or digits
+El país va con dos letras, por ejemplo ES	The country is two letters, for example ES
+El prefijo IPv6 de casa tiene que ser un /64, por ejemplo 2001:db8:1:1::/64	The home IPv6 prefix must be a /64, for example 2001:db8:1:1::/64
+El puerto de internet no es válido	The internet port is not valid
+El puerto de «{}» tiene que ser 1024 o más	The port of “{}” must be 1024 or higher
+El rango de direcciones no es válido	The address range is not valid
+El vecino «{}» está repetido	Neighbor “{}” is duplicated
+Elige qué puertos son de casa: tienen que ser distintos del de internet	Choose which ports are for home: they must differ from the internet one
+Elige TCP o UDP en «{}»	Choose TCP or UDP in “{}”
+En «{}» solo se puede cambiar de puerto si abres uno	In “{}” the port can only be changed when opening a single one
+En la demo no se instala nada	Nothing can be installed in the demo
+En la demo no se cambia el sistema	The system cannot be changed in the demo
+Esa red es la de casa	That is the home network
+Ese cambio ya se había deshecho	That change had already been undone
+Ese canal no vale para esa banda	That channel is not valid for that band
+Espera a que termine lo que está en marcha	Wait for the current task to finish
+Falta el AS de «{}»	AS missing for “{}”
+Falta la puerta de enlace de internet	Internet gateway missing
+Falta tu número de AS	Your AS number is missing
+Falta tu número de AS de DN42 (4242420000 a 4242423999)	Your DN42 AS number is missing (4242420000 to 4242423999)
+Hay demasiadas entradas	Too many entries
+Hay dos rutas iguales a {}	There are two identical routes to {}
+Hay que entrar	Sign in first
+La clave de «{}» lleva signos que no valen	The password of “{}” has invalid characters
+La clave pública de «{}» no es de WireGuard	The public key of “{}” is not a WireGuard key
+La contraseña actual no es esa	That is not the current password
+La contraseña del Wi-Fi tiene entre 8 y 63 letras, números o signos (sin acentos)	The Wi-Fi password must be 8 to 63 letters, digits or symbols (no accents)
+La contraseña tiene que tener al menos 10 caracteres	The password must have at least 10 characters
+La contraseña ya está puesta	The password is already set
+La dirección de «{}» va con su puerto: ejemplo.net:51820	The address of “{}” needs its port: example.net:51820
+La IP {} no es de la red de casa	The IP {} is not on the home network
+La IP de «{}» no es válida	The IP of “{}” is not valid
+La IP de «{}» dentro del túnel no es válida	The tunnel IP of “{}” is not valid
+La IP de «{}» tiene que ser de DN42 o empezar por fe80::	The IP of “{}” must be a DN42 address or start with fe80::
+La IP del router en DN42 tiene que estar dentro de tu red	The router's DN42 IP must be inside your network
+La IP del router no puede acabar en 0 ni en 255	The router IP cannot end in 0 or 255
+La IP del router no puede estar dentro del rango que se reparte	The router IP cannot be inside the range handed out
+La IP del router tiene que ser privada, por ejemplo 192.168.77.1	The router IP must be private, for example 192.168.77.1
+La IP fija va con su máscara, por ejemplo 192.168.1.2/24	The static IP needs its mask, for example 192.168.1.2/24
+La IP IPv6 de internet va con su longitud, por ejemplo 2001:db8::2/64	The internet IPv6 address needs its length, for example 2001:db8::2/64
+La IP y la puerta de enlace IPv6 van juntas	The IPv6 address and gateway go together
+La puerta de enlace IPv6 no es válida	The IPv6 gateway is not valid
+La red de casa y la de DN42 no pueden ser la misma	The home network and the DN42 one cannot be the same
+La red de casa y la de internet no pueden ser la misma: cambia la IP del router	The home and internet networks cannot be the same: change the router IP
+La regla «{}» mezcla IPv4 con IPv6	Rule “{}” mixes IPv4 and IPv6
+La regla «{}» no va de un sitio a otro distinto	Rule “{}” does not go from one place to a different one
+La ruta por defecto la pone Internet; aquí van las demás	The default route is set under Internet; all others go here
+La tarjeta Wi-Fi no es válida	The Wi-Fi card is not valid
+La VLAN va de 1 a 4094 (0: sin VLAN)	The VLAN goes from 1 to 4094 (0: no VLAN)
+Las direcciones se prestan entre 1 y 720 horas	Leases last between 1 and 720 hours
+«{}» no es un prefijo válido	“{}” is not a valid prefix
+PPPoE necesita el usuario y la contraseña de tu operadora	PPPoE needs the user name and password from your ISP
+Petición no permitida	Request not allowed
+Puertos no válidos en «{}»	Invalid ports in “{}”
+Puertos no válidos en la regla «{}»	Invalid ports in rule “{}”
+Si la red de casa va solo por Wi-Fi, el Wi-Fi no se puede apagar: te quedarías fuera	If the home network is Wi-Fi only, Wi-Fi cannot be turned off: you would be locked out
+Tu red IPv4 de DN42 es como 172.20.1.0/27	Your DN42 IPv4 network looks like 172.20.1.0/27
+Tu red IPv6 de DN42 es como fd12:3456:789a::/48	Your DN42 IPv6 network looks like fd12:3456:789a::/48
+No se han podido poner todas las actualizaciones	Not all updates could be installed
+Túneles	Tunnels
+Dispositivo nuevo	New device
+Dispositivo	Device
+Dispositivos	Devices
+Todavía no hay dispositivos.	No devices yet.
+Guarda antes cualquier otro cambio de esta ventana.	Save any other change in this window first.
+Falta el nombre	Name missing
+Código QR	QR code
+Abre este archivo con la app OpenVPN Connect.	Open this file with the OpenVPN Connect app.
+Enfócalo desde la app WireGuard del móvil, o descarga el archivo para un PC.	Scan it from the WireGuard phone app, or download the file for a PC.
+Solo se enseña esta vez: lleva la clave privada y el router no la guarda.	Shown only once: it contains the private key and the router does not keep it.
+Descargar archivo	Download file
+Nunca	Never
+Visto hace {}	Seen {} ago
+Dirección pública	Public address
+Tu nombre o IP de internet. Si hay otro router delante, abre en él el puerto hacia este	Your internet name or IP. If there is another router in front, forward the port to this one
+Entra en casa desde fuera como si estuvieras dentro. Es la más rápida y la que mejor va en el móvil.	Get into your home network from anywhere. The fastest one, and the best on phones.
+Puerto (UDP)	Port (UDP)
+Todo internet por casa	Send all internet traffic through home
+Apagado, solo se usa para llegar a tus equipos	When off, it is only used to reach your devices
+Más lenta, pero funciona en casi cualquier equipo. Por TCP pasa por redes que bloquean lo demás.	Slower, but it works on almost anything. Over TCP it gets through networks that block the rest.
+GRE: lleva IP	GRE: carries IP
+GRETAP: lleva Ethernet	GRETAP: carries Ethernet
+VXLAN: lleva Ethernet	VXLAN: carries Ethernet
+Túnel nuevo	New tunnel
+Editar túnel	Edit tunnel
+Tipo	Type
+IP del otro extremo (4 o 6)	Remote IP (4 or 6)
+Mi IP (vacía: automática)	My IP (empty: automatic)
+Número de red (VNI)	Network number (VNI)
+Clave (0: sin ella)	Key (0: none)
+MTU (0: automático)	MTU (0: automatic)
+Unir a la red de casa: los dos lados son una sola red	Bridge with the home network: both sides become one network
+Mi dirección en el túnel	My address in the tunnel
+Redes del otro lado	Networks on the other side
+El otro lado puede entrar en la red de casa	The other side can access the home network
+Faltan el nombre o la IP del otro extremo	Name or remote IP missing
+Unen este router con otro, o dos redes entre sí. Sirven también para hablar BGP con alguien que no está al lado.	They link this router with another, or two networks together. Also useful to speak BGP with someone who is not directly connected.
+Estos túneles no van cifrados: quien esté en medio puede leer lo que pasa. Para algo privado, usa WireGuard.	These tunnels are not encrypted: anyone in between can read the traffic. For anything private, use WireGuard.
+Otro extremo	Remote end
+Lleva a	Leads to
+La red de casa	The home network
+Todavía no hay túneles.	No tunnels yet.
+En la demo no se crean claves	The demo does not create keys
+Falta la dirección pública del router	The router's public address is missing
+La dirección pública es un nombre o una IP, sin puerto	The public address is a name or an IP, without a port
+La red de {} es privada y acaba en .0/24, por ejemplo 10.77.0.0/24	The {} network must be private and end in .0/24, for example 10.77.0.0/24
+La red de {} ya se usa en otro sitio	The {} network is already used elsewhere
+El puerto de la VPN tiene que ser 1024 o más	The VPN port must be 1024 or higher
+WireGuard y OpenVPN no pueden usar el mismo puerto	WireGuard and OpenVPN cannot use the same port
+Ese puerto ya lo usa un vecino de DN42	That port is already used by a DN42 neighbor
+«{}» está repetido	“{}” is duplicated
+Falta la IP del otro extremo de «{}»	Remote IP missing for “{}”
+La IP de este lado de «{}» no es válida	The local IP of “{}” is not valid
+VXLAN necesita un número de red (VNI) en «{}»	VXLAN needs a network number (VNI) in “{}”
+Falta el puerto de «{}»	Port missing for “{}”
+El MTU va de 1280 a 9000 (0: automático)	The MTU goes from 1280 to 9000 (0: automatic)
+GRE no lleva Ethernet: para unirlo a la red de casa usa GRETAP o VXLAN	GRE does not carry Ethernet: to bridge it with home use GRETAP or VXLAN
+La dirección de «{}» va con su longitud, por ejemplo 10.0.0.1/30	The address of “{}” needs its length, for example 10.0.0.1/30
+«{}» no es una red válida para «{}»	“{}” is not a valid network for “{}”
+No se ha podido crear el túnel «{}»: {}	Could not create tunnel “{}”: {}
+Anuncios	Ads
+Reiniciar	Restart
+Apagar	Shut down
+¿Reiniciar el router?	Restart the router?
+¿Apagar el router?	Shut down the router?
+Toda la casa se queda sin internet cerca de un minuto.	The whole home loses internet for about a minute.
+Toda la casa se queda sin internet. Para encenderlo de nuevo, desenchúfalo y vuelve a enchufarlo.	The whole home loses internet. To turn it back on, unplug it and plug it in again.
+Apagando. Espera a que se apague la luz antes de desenchufarlo	Shutting down. Wait for the light to go off before unplugging it
+Bloqueo de anuncios y rastreadores	Ad and tracker blocking
+Vale para todos los equipos de casa: móviles, teles y consolas, sin instalar nada en ellos.	Covers every device at home: phones, TVs and consoles, with nothing to install on them.
+El bloqueador está apagado. Se enciende en Opciones.	The blocker is off. Turn it on under Options.
+Permitido: {}	Allowed: {}
+Bloqueado: {}	Blocked: {}
+Todavía nada	Nothing yet
+En pausa	Paused
+Protegiendo la casa	Protecting your home
+Vuelve solo en {} min	Resumes by itself in {} min
+Poniendo al día las listas…	Updating the lists…
+{} dominios en las listas	{} domains in the lists
+{} dominios	{} domains
+Seguir ya	Resume now
+Pausar	Pause
+1 hora	1 hour
+Preguntas en 24 horas	Queries in 24 hours
+Bloqueadas	Blocked
+Permitidas	Allowed
+Del total	Of the total
+Por horas	By hour
+Preguntas y bloqueos de las últimas 24 horas	Queries and blocks over the last 24 hours
+Lo más bloqueado	Top blocked
+Quién pregunta más	Top devices
+Lo más pedido	Top requested
+Registro	Log
+Hora	Time
+Dominio	Domain
+Todavía no hay nada que enseñar.	Nothing to show yet.
+Lo último que ha pedido cada equipo. Si una web o una app falla, busca aquí qué se le ha bloqueado y permítelo.	The latest requests from each device. If a site or app breaks, look here for what was blocked and allow it.
+El historial está apagado en Opciones.	History is turned off under Options.
+Buscar equipo o dominio	Search device or domain
+Solo bloqueados	Blocked only
+Listas	Lists
+Lista nueva	New list
+Dirección	Address
+Valen las listas de Pi-hole, las de dominios sueltos y las de AdGuard.	Pi-hole, plain domain and AdGuard lists all work.
+Faltan el nombre o la dirección	Name or address missing
+Las mantienen otras personas y se ponen al día solas cada día. Cuantas más, más se bloquea y más fácil es que algo falle.	Maintained by other people and updated automatically every day. The more you add, the more gets blocked and the likelier something breaks.
+Actualizar ahora	Update now
+Mis dominios	My domains
+Mandan sobre las listas y valen también para sus subdominios.	They override the lists and also cover subdomains.
+Permitidos	Allowed
+Nunca se bloquean, por si alguna web deja de funcionar	Never blocked, in case a site stops working
+Bloqueados	Blocked
+Se bloquean siempre	Always blocked
+Añadir	Add
+Bloquear anuncios y rastreadores	Block ads and trackers
+Que nadie se lo salte	No bypassing
+Algunas teles y apps usan otro DNS por su cuenta: se las lleva al del router	Some TVs and apps use another DNS on their own: they are sent to the router's
+Guardar historial	Keep history
+Solo en la memoria del router: 24 horas como mucho, y se borra al reiniciar	Only in the router's memory: 24 hours at most, and cleared on restart
+Borrar	Clear
+Historial borrado	History cleared
+Equipos sin bloqueo	Devices without blocking
+A estos no se les bloquea nada. Se les guarda siempre la misma IP.	Nothing is blocked for these. Their IP is always reserved.
+Anuncios y rastreadores (StevenBlack)	Ads and trackers (StevenBlack)
+Virus y estafas (HaGeZi)	Malware and scams (HaGeZi)
+Espionaje de teles LG (HaGeZi)	LG TV tracking (HaGeZi)
+Espionaje de teles Samsung (HaGeZi)	Samsung TV tracking (HaGeZi)
+Más estricta (HaGeZi Pro)	Stricter (HaGeZi Pro)
+Prudente, rara vez falla (OISD)	Careful, rarely breaks anything (OISD)
+Apuestas (HaGeZi)	Gambling (HaGeZi)
+Contenido adulto (HaGeZi)	Adult content (HaGeZi)
+La dirección de la lista «{}» no es válida	The address of list “{}” is not valid
+«{}» no es un dominio: por ejemplo ejemplo.com	“{}” is not a domain: for example example.com
+Para no bloquear anuncios en un equipo, guárdale antes siempre la misma IP	To stop blocking on a device, reserve its IP first
+Eso no es un dominio	That is not a domain
+La lista no trae ningún dominio	The list contains no domains
+No se ha podido descargar	Could not be downloaded
+Restablecer	Reset
+Restablecer de fábrica	Factory reset
+¿Restablecer de fábrica?	Factory reset?
+Se borra todo: red, Wi-Fi, reglas, VPN, BGP, DN42 y esta contraseña. No se puede deshacer.	Everything is erased: network, Wi-Fi, rules, VPN, BGP, DN42 and this password. This cannot be undone.
+El router se reinicia con un Wi-Fi nuevo. Su nombre y su clave salen en la pantalla HDMI y en el archivo wifi.txt de la tarjeta.	The router restarts with a new Wi-Fi network. Its name and password are shown on the HDMI screen and in wifi.txt on the card.
+Contraseña de administración	Administration password
+Restableciendo. En un par de minutos sale el Wi-Fi nuevo	Resetting. The new Wi-Fi network will appear in a couple of minutes
+Deja el router como el primer día. Las actualizaciones y los complementos instalados se quedan.	Takes the router back to day one. Installed updates and add-ons stay.
+Se borra toda la configuración	Erases all settings
+Si no puedes entrar: apaga el router, mete la tarjeta en un PC y crea en la partición BOOT un archivo restablecer.txt. Para cambiar solo la contraseña, llámalo olvide-la-clave.txt.	If you cannot sign in: turn the router off, put the card in a PC and create a file called restablecer.txt in the BOOT partition. To change only the password, name it olvide-la-clave.txt.
+Conexión	Connection
+Avisos	Alerts
+Diagnóstico	Diagnosis
+Ha vuelto internet. Ha estado caído {}	The internet is back. It was down for {}
+Equipo nuevo en casa: {}	New device at home: {}
+Un equipo nuevo pide permiso: {}	A new device is asking for permission: {}
+Alguien ha fallado 5 veces la contraseña del router desde {}	Someone got the router password wrong 5 times from {}
+El router está a {} °C: dale aire	The router is at {} °C: give it some air
+Hay 1 actualización para el router	There is 1 update for the router
+Hay {} actualizaciones para el router	There are {} updates for the router
+El Wi-Fi no arrancaba en 5 GHz: se ha pasado a 2,4 GHz	Wi-Fi would not start on 5 GHz: switched to 2.4 GHz
+Esto es una prueba: los avisos llegan bien	This is a test: alerts are working
+Hay un equipo permitido que no es válido	One of the allowed devices is not valid
+Esa clave no es válida	That key is not valid
+Falta el token del bot de Telegram	The Telegram bot token is missing
+Falta el número de chat de Telegram	The Telegram chat number is missing
+Token	Token
+Token de API (permiso para editar DNS)	API token (with DNS edit permission)
+Apunta a {}	Points to {}
+Todavía no se ha avisado	Not sent yet
+Último aviso: {}	Last sent: {}
+Un nombre fijo para llegar a casa desde fuera, aunque la operadora te cambie la IP. Lo usa también la VPN.	A fixed name to reach home from outside, even if your ISP changes your IP. The VPN uses it too.
+Usar DDNS	Use DDNS
+Servicio	Service
+Otro	Other
+Se abre cada vez que cambia la IP. Usa {ip} y {nombre} donde vayan	Opened every time the IP changes. Put {ip} and {nombre} where they go
+Avisar ahora	Send now
+Avisando al servicio…	Contacting the service…
+El nombre de DDNS va completo, por ejemplo micasa.duckdns.org	The DDNS name must be complete, for example myhome.duckdns.org
+La dirección de DDNS empieza por https://	The DDNS address starts with https://
+Falta la clave de DDNS	The DDNS key is missing
+Falta el usuario de DDNS	The DDNS user is missing
+El nombre de DuckDNS acaba en .duckdns.org	A DuckDNS name ends in .duckdns.org
+El servicio ha rechazado los datos	The service rejected the details
+No se ha podido hablar con el servicio	The service could not be reached
+No se ha podido saber la IP pública	The public IP could not be found
+El servicio dice que el usuario o la clave no valen	The service says the user or key is wrong
+El servicio dice que el nombre o la clave no valen	The service says the name or key is wrong
+El servicio no conoce ese nombre	The service does not know that name
+El servicio ha bloqueado ese nombre	The service has blocked that name
+El servicio no ha aceptado el cambio	The service did not accept the change
+El servicio ha contestado algo raro	The service gave an unexpected answer
+Esa clave de Cloudflare no ve el dominio	That Cloudflare token cannot see the domain
+Ya puede salir a internet	It can use the internet now
+Se queda sin internet	It stays without internet
+{} pide permiso	{} is asking for permission
+Últimos 30 días	Last 30 days
+este mes	this month
+Este mes	This month
+Hoy	Today
+Consumo	Usage
+Equipos nuevos	New devices
+Qué hacer cuando se conecta un equipo que no se había visto antes.	What to do when a device that was never seen before connects.
+Al ver uno nuevo	When a new one appears
+Avisarme	Tell me
+Sin internet hasta que lo permita	No internet until I allow it
+Los equipos que ya conoces tienen permiso desde ahora. Muchos móviles se inventan una dirección en cada red: si uno la cambia, tendrás que permitirlo otra vez.	Devices you already know are allowed from now on. Many phones make up an address on each network: if one changes it, you will have to allow it again.
+Con permiso	Allowed
+Nuevo	New
+No hay avisos.	No alerts.
+Borrar todos	Clear all
+Recibirlos	Delivery
+Enviar uno de prueba	Send a test
+De qué avisar	What to report
+Cortes de internet	Internet outages
+Al volver, con lo que ha durado	When it is back, with how long it lasted
+También de actualizaciones, exceso de calor y contraseñas mal puestas. Los equipos nuevos se eligen en Equipos.	Also updates, overheating and wrong passwords. New devices are set under Devices.
+Comprobando. Puede tardar medio minuto…	Checking. It may take half a minute…
+Tu internet funciona	Your internet works
+Hay algo que conviene mirar	Something is worth a look
+Si un equipo no navega, mira en Equipos si tiene internet cortado y en Anuncios si se le bloquea algo	If a device cannot browse, check under Devices whether its internet is cut, and under Ads whether something is blocked
+Paso a paso	Step by step
+¿Por qué no va internet?	Why is the internet not working?
+Comprueba el camino paso a paso, desde el cable hasta las webs, y te dice dónde se corta.	Checks the path step by step, from the cable to websites, and tells you where it breaks.
+Comprobar	Check
+Sin conexión: ¿por qué?	Disconnected: why?
+Cable	Cable
+Router de la operadora	ISP router
+Webs	Websites
+Funciona	Works
+Se abren bien	They open fine
+Hay señal en {}	Signal on {}
+{} contesta	{} answers
+{} está ahí, aunque no contesta al ping	{} is there, although it does not answer pings
+{} no contesta: reinícialo y revisa el cable	{} does not answer: restart it and check the cable
+Funciona, tarda {} ms	Works, takes {} ms
+Va, pero muy lento: tarda {} ms	Works, but very slowly: takes {} ms
+Va, pero se pierden {} de cada 10 intentos	Works, but {} out of 10 attempts are lost
+Los nombres se resuelven en {} ms	Names resolve in {} ms
+No encuentro el puerto {}: mira cuál está puesto en Internet	Port {} not found: check which one is set under Internet
+No hay señal: el cable está suelto o el aparato del otro lado está apagado	No signal: the cable is loose or the device at the other end is off
+La operadora no acepta la conexión: revisa el usuario y la contraseña	The ISP does not accept the connection: check the user name and password
+El router de la operadora no da dirección: reinícialo, o mira si tu operadora necesita PPPoE o una VLAN	The ISP router gives no address: restart it, or check whether your ISP needs PPPoE or a VLAN
+{}. Hay otro router delante: internet va bien, pero para abrir puertos o entrar por la VPN hay que abrirlos también en él	{}. There is another router in front: the internet works, but to open ports or use the VPN you must open them there too
+No hay salida puesta: revisa la puerta de enlace en Internet	No way out is set: check the gateway under Internet
+No se llega a ningún sitio: la avería está en la operadora o en su router. Reinícialo y, si sigue igual, llámales	Nothing can be reached: the fault is with the ISP or its router. Restart it and, if it stays the same, call them
+La hora del router está mal y así los nombres no se pueden comprobar: espera unos minutos a que se ponga en hora	The router clock is wrong, so names cannot be verified: wait a few minutes for it to be set
+Los nombres no se resuelven: reinicia el router. Si sigue, la operadora puede estar cortando el DNS	Names do not resolve: restart the router. If it persists, the ISP may be blocking DNS
+Hay conexión, pero las webs no se abren: puede haber una página de la operadora pidiendo algo, o un MTU demasiado grande	There is a connection, but websites do not open: the ISP may be showing a page asking for something, or the MTU may be too large
+Tu operadora no lo da, o no está puesto. No hace falta para navegar	Your ISP does not provide it, or it is not set up. It is not needed to browse
+Recibirlos en Telegram	Get them on Telegram
+Además de verlos aquí, el router puede mandártelos con un bot tuyo. Telegram podrá leer su texto.	Besides showing them here, the router can send them to you with a bot of your own. Telegram will be able to read their text.
+Enviar a Telegram	Send to Telegram
+1. En Telegram, escribe /newbot a @BotFather y copia aquí el token que te da.	1. In Telegram, send /newbot to @BotFather and paste here the token it gives you.
+2. Abre tu bot, pulsa Iniciar y búscate aquí.	2. Open your bot, press Start and find yourself here.
+Tu chat	Your chat
+Soy yo	That is me
+Enviado: mira Telegram	Sent: check Telegram
+Telegram no acepta ese token o ese chat	Telegram does not accept that token or that chat
+Telegram ha contestado algo que no se entiende	Telegram gave an answer that could not be understood
+Nadie ha escrito al bot: ábrelo en Telegram, pulsa Iniciar y vuelve a buscar	Nobody has written to the bot: open it in Telegram, press Start and search again
+Ha entrado al Wi-Fi	Joined the Wi-Fi
+Ha salido del Wi-Fi	Left the Wi-Fi
+No entra: su clave del Wi-Fi no es la del router	Cannot join: its Wi-Fi password is not the router's
+Nadie ha intentado entrar al Wi-Fi desde que arrancó el router.	Nobody has tried to join the Wi-Fi since the router started.
+Lo que ha ido pasando. Si un equipo no entra al Wi-Fi, inténtalo y mira aquí por qué.	What has been happening. If a device cannot join the Wi-Fi, try it and look here for the reason.
+Esa antena no es válida	That antenna is not valid
+Antena	Antenna
+La del router	Built in
+La elegida no está enchufada	The chosen one is not plugged in
+No encuentro ninguna antena.	No antenna found.
+Esta antena no sabe hacer de router: solo puede conectarse a otros Wi-Fi.	This antenna cannot act as a router: it can only join other Wi-Fi networks.
+El Wi-Fi vuelve a usar la antena elegida	Wi-Fi is using the chosen antenna again
+La antena elegida no está: el Wi-Fi usa la del router	The chosen antenna is missing: Wi-Fi is using the built-in one
+El Wi-Fi no arrancaba en ese canal de 5 GHz: se ha pasado al 36	Wi-Fi would not start on that 5 GHz channel: switched to 36
+Enchufado por USB	Plugged in over USB
+Sin controlador	No driver
+No hay nada enchufado, o no le llega corriente.	Nothing is plugged in, or it gets no power.
+USB y antenas	USB and antennas
+Intentos de conexión, al detalle	Connection attempts in detail
+Este adaptador es básico y su controlador falla a ratos haciendo de router: el Wi-Fi puede ir lento o quedarse atascado.	This is a basic adapter and its driver fails now and then when acting as a router: Wi-Fi may be slow or get stuck.

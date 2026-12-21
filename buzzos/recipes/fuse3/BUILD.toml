@@ -1,0 +1,20 @@
+name = "fuse3"
+version = "3.18.3"
+description = "Sistemas de archivos en espacio de usuario (FUSE 3)"
+license = "LGPL-2.1"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/libfuse/libfuse/releases/download/fuse-3.18.3/fuse-3.18.3.tar.gz"
+]
+sha256 = [
+  "bcd19582c5e30f7fe45dd86a5540e998590aa01903afc7ebcbeea6c8ac5421ee"
+]
+build = '''
+cd fuse-3.18.3
+mkdir bpm-build && cd bpm-build
+meson setup .. --prefix=/usr --libdir=lib --sbindir=sbin --buildtype=release -D examples=false -D tests=false -D useroot=false -D initscriptdir= -D udevrulesdir=/usr/lib/udev/rules.d
+ninja
+DESTDIR=$PKG ninja install
+rm -rf $PKG/dev $PKG/etc/init.d
+chown root:root $PKG/usr/bin/fusermount3 && chmod 4755 $PKG/usr/bin/fusermount3
+'''

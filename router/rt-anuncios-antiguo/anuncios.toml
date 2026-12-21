@@ -1,0 +1,18 @@
+titulo = "Bloqueo de anuncios"
+resumen = "Corta publicidad, rastreadores y webs con virus en todos los equipos de casa, sin instalar nada en ellos"
+icono = "shield"
+orden = ["/usr/lib/brouter/rt-anuncios", "{lista}", "{permitir}"]
+dns = true
+[[ajuste]]
+clave = "lista"
+titulo = "Qué bloquear"
+ayuda = "Listas de StevenBlack, que se actualizan cada día"
+tipo = "opcion"
+defecto = "normal"
+opciones = [["normal", "Anuncios y virus"], ["apuestas", "También apuestas"], ["adultos", "También apuestas y contenido adulto"]]
+[[ajuste]]
+clave = "permitir"
+titulo = "Webs que nunca se bloquean"
+ayuda = "Separadas por espacios, por si alguna deja de funcionar"
+tipo = "texto"
+defecto = ""

@@ -1,0 +1,15 @@
+name = "bpftool"
+version = "7.8.1"
+release = 2
+description = "Examina y gestiona programas BPF del kernel"
+license = "GPL-2.0-only OR BSD-2-Clause"
+depends = ["buzzos-base", "llvm"]
+makedepends = ["clang"]
+source = ["https://github.com/libbpf/bpftool/releases/download/v7.8.1/bpftool-libbpf-v7.8.1-sources.tar.gz"]
+sha256 = ["fed76b7acb54d810cc3982eb6394726010114977542fd146695887a7d904b60c"]
+build = '''
+cd bpftool*/src
+make prefix=/usr
+make prefix=/usr DESTDIR=$PKG install
+install -Dm644 ../LICENSE.GPL-2.0 $PKG/usr/share/licenses/bpftool/LICENSE.GPL-2.0 2>/dev/null || install -Dm644 ../LICENSE $PKG/usr/share/licenses/bpftool/LICENSE
+'''

@@ -1,0 +1,14 @@
+name = "tela-circle-icon-theme"
+version = "2026.07.07"
+description = "Tela Circle: tema de iconos circulares (variante amarilla, claro y oscuro)"
+license = "GPL-3.0"
+depends = ["buzzos-base"]
+source = ["Tela-circle-icon-theme-2026-07-07.tar.gz::https://github.com/vinceliuice/Tela-circle-icon-theme/archive/refs/tags/2026-07-07.tar.gz"]
+sha256 = ["0a8aee6e95f19ff96cc497d804c75e2af4271a5e6472c55891fb8ac5b099b59b"]
+build = '''
+cd Tela-circle-icon-theme-2026-07-07
+mkdir -p $PKG/usr/share/icons $SRC/stub
+# BuzzOS no trae GTK: el índice de caché es opcional
+printf '#!/bin/sh\nexit 0\n' > $SRC/stub/gtk-update-icon-cache; chmod +x $SRC/stub/gtk-update-icon-cache
+PATH=$SRC/stub:$PATH ./install.sh -d $PKG/usr/share/icons yellow
+'''

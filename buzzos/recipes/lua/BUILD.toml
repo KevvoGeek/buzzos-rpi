@@ -1,0 +1,17 @@
+name = "lua"
+version = "5.5.1"
+description = "Lenguaje Lua: intérprete, compilador y biblioteca"
+license = "MIT"
+depends = ["buzzos-base"]
+source = ["https://www.lua.org/ftp/lua-5.5.1.tar.gz"]
+sha256 = ["1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce"]
+build = '''
+cd lua-5.5.1
+make linux-readline MYCFLAGS="-fPIC" || make linux MYCFLAGS="-fPIC"
+make INSTALL_TOP=$PKG/usr INSTALL_LIB=$PKG/usr/lib INSTALL_MAN=$PKG/usr/share/man/man1 install
+cd src && gcc -shared -o liblua.so.5.5.1 -Wl,-soname,liblua.so.5.5 -Wl,--whole-archive liblua.a -Wl,--no-whole-archive -lm && cd ..
+install -m755 src/liblua.so.5.5.1 $PKG/usr/lib/ && ln -s liblua.so.5.5.1 $PKG/usr/lib/liblua.so.5.5 && ln -s liblua.so.5.5 $PKG/usr/lib/liblua.so
+rm -f $PKG/usr/lib/liblua.a
+mkdir -p $PKG/usr/lib/pkgconfig && printf 'prefix=/usr\nlibdir=/usr/lib\nincludedir=/usr/include\nName: Lua\nDescription: Lua\nVersion: 5.5.1\nLibs: -L/usr/lib -llua -lm\nCflags: -I/usr/include\n' > $PKG/usr/lib/pkgconfig/lua.pc
+grep -A40 'Copyright' doc/readme.html | sed 's/<[^>]*>//g' > LICENSE; install -Dm644 LICENSE $PKG/usr/share/licenses/lua/LICENSE
+'''

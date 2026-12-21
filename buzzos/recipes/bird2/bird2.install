@@ -1,0 +1,14 @@
+post_install() {
+  getent group bird >/dev/null || groupadd -r bird
+  getent passwd bird >/dev/null || useradd -r -c 'BIRD' -d /var/lib/bird -g bird -s /bin/false bird
+  chgrp -R bird /etc/bird && chmod 750 /etc/bird
+  install -d -o bird -g bird -m755 /run/bird /var/log/bird
+  echo "bird2: si lo instalas por separado, el servicio queda parado: configura /etc/bird/bird.conf y actívalo con «bsvc enable bird && bsvc start bird»"
+}
+post_upgrade() { post_install >/dev/null; }
+pre_remove() {
+  bsvc stop bird >/dev/null 2>&1 || true; bsvc disable bird >/dev/null 2>&1 || true
+  rm -rf /run/bird; rmdir /var/log/bird 2>/dev/null || true
+  chgrp -R root /etc/bird 2>/dev/null || true
+  userdel bird >/dev/null 2>&1 || true; groupdel bird >/dev/null 2>&1 || true
+}

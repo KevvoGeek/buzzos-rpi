@@ -1,0 +1,29 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            unbound
+# Required-Start:      $local_fs localnet
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   DNS de este equipo (unbound)
+### END INIT INFO
+. /lib/lsb/init-functions
+PID=/run/unbound.pid
+up() { p=$(head -n1 $PID 2>/dev/null) && [ -n "$p" ] && [ "$(cat /proc/$p/comm 2>/dev/null)" = unbound ]; }
+case "$1" in
+  start)
+    log_info_msg "Iniciando unbound..."
+    if up; then log_success_msg2; exit 0; fi
+    # un apagón puede dejar vacío el archivo de claves: se repone
+    [ -s /var/lib/unbound/root.key ] || install -o unbound -g unbound -m644 /usr/share/unbound/root.key /var/lib/unbound/root.key
+    /usr/sbin/unbound-checkconf >/dev/null && /usr/sbin/unbound
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo unbound..."
+    up || { log_success_msg2; exit 0; }
+    kill $p
+    for i in $(seq 50); do up || break; sleep 0.1; done; ! up
+    evaluate_retval ;;
+  restart) $0 stop; $0 start ;;
+  status) if up; then echo "unbound is running"; else echo "unbound is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

@@ -1,0 +1,40 @@
+# compilado, descargado o generado: se rehace con scripts/
+target/
+target-*/
+/src/
+/img/
+/iso/
+/logs/
+/xc-build/
+/router/repo/
+/office/x/
+/office/rel/
+/office/rel-arm/
+/office/out/
+/buzzster-server/bin/
+node_modules/
+__pycache__/
+*.bpk
+*.img
+*.img.xz
+*.iso
+*.o
+*.log
+# claves y datos privados: nunca
+*.key
+*.pem
+.env*
+keys/
+token
+# firmware de terceros sin permiso de redistribución
+*.fw
+# material ajeno: se descarga de su sitio (el libro LFS, los programas de storytold)
+/book/
+/office/wordcraft/
+/office/gridcraft/
+/office/deckcraft/
+# la app de Twitch no se publica
+buzz-tv-twitch*
+tv-twitch*
+# datos de esta casa
+.tv-ip

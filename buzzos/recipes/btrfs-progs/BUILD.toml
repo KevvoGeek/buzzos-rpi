@@ -1,0 +1,15 @@
+name = "btrfs-progs"
+version = "7.3"
+description = "Herramientas para el sistema de archivos Btrfs (mkfs.btrfs, btrfs, fsck)"
+license = "GPL-2.0-only"
+depends = ["buzzos-base", "lzo"]
+source = ["https://mirrors.edge.kernel.org/pub/linux/kernel/people/kdave/btrfs-progs/btrfs-progs-v7.3.tar.xz"]
+sha256 = ["d37b63403d25fe025704c758e6a3da0979ae50c30c5f02aa78e4410e7b346e3a"]
+build = '''
+cd btrfs-progs-v7.3
+./configure --prefix=/usr --libdir=/usr/lib --disable-documentation --disable-python --disable-convert --disable-libudev --disable-static
+make
+make DESTDIR=$PKG install
+find $PKG -name '*.a' -delete
+install -Dm644 COPYING $PKG/usr/share/licenses/btrfs-progs/COPYING
+'''

@@ -1,0 +1,28 @@
+# Scripts de bpm del kernel. En un equipo instalado se conserva siempre el último kernel que se sabe que arranca
+# (el que está en marcha), y buzzboot-update lo ofrece en el menú como «kernel anterior».
+KEEP=/boot/.kernel-anterior
+_mine() { sed -n 's#^boot/vmlinuz-##p' /var/lib/bpm/local/linux/files 2>/dev/null | head -1; }
+pre_upgrade() {
+  [ -f /etc/buzzboot/options ] || return 0      # construyendo la imagen: no hay nada que conservar
+  local mine run k; mine=$(_mine); run=$(uname -r)
+  # el que está en marcha; si no es reconocible, el que se va a sustituir
+  k=$mine; for f in /boot/vmlinuz-*; do [ "${f#/boot/vmlinuz-}" = "$run" ] && k=$run; done
+  rm -rf $KEEP; mkdir -p $KEEP; echo "$k" > $KEEP/version
+  # bpm borra los archivos del paquete viejo: se guardan con enlaces duros, sin ocupar más
+  cp -al "/usr/lib/modules/$k" $KEEP/modules && ln "/boot/vmlinuz-$k" $KEEP/vmlinuz || { echo "linux: no se pudo conservar el kernel $k"; rm -rf $KEEP; }
+}
+post_upgrade() {
+  [ -f /etc/buzzboot/options ] || return 0
+  local new k d; new=$(_mine); k=$(cat $KEEP/version 2>/dev/null)
+  if [ -n "$k" ] && [ "$k" != "$new" ] && [ -f $KEEP/vmlinuz ]; then
+    [ -e "/boot/vmlinuz-$k" ] || mv $KEEP/vmlinuz "/boot/vmlinuz-$k"
+    [ -f "/usr/lib/modules/$k/modules.dep" ] || { rm -rf "/usr/lib/modules/$k"; mv $KEEP/modules "/usr/lib/modules/$k"; }
+  fi
+  rm -rf $KEEP
+  # como mucho quedan dos: el nuevo y el conservado
+  for f in /boot/vmlinuz-*; do d=${f#/boot/vmlinuz-}
+    if [ "$d" != "$new" ] && [ "$d" != "$k" ]; then rm -f "$f"; rm -rf "/usr/lib/modules/${d:?}"; fi; done
+  /usr/sbin/buzzboot-update
+  echo ":: kernel $new instalado; se usará al reiniciar. El anterior ($k) sigue en el menú de arranque"
+}
+post_install() { [ -f /etc/buzzboot/options ] && /usr/sbin/buzzboot-update || true; }

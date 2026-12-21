@@ -1,0 +1,16 @@
+name = "python-pyyaml"
+version = "6.0.5"
+description = "Módulo YAML para Python"
+license = "MIT"
+depends = ["buzzos-base", "libyaml"]
+source = [
+  "https://files.pythonhosted.org/packages/source/P/PyYAML/pyyaml-6.0.5.tar.gz"
+]
+sha256 = [
+  "0a4ff1cc504d5eb9d6b29df2b701379809d9a98a6d30c09a0ae135feb9b3b5f4"
+]
+build = '''
+cd pyyaml-6.0.5
+pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
+pip3 install --root=$PKG --no-index --find-links dist --no-deps --no-user PyYAML
+'''

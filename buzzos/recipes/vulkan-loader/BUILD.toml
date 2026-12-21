@@ -1,0 +1,16 @@
+name = "vulkan-loader"
+version = "1.4.370.0"
+description = "Vulkan: cargador de controladores (libvulkan) y cabeceras"
+license = "Apache-2.0"
+depends = ["buzzos-base"]
+makedepends = ["cmake", "wayland", "libxcb", "libX11", "libXrandr", "xorgproto"]
+source = ["https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/vulkan-sdk-1.4.370.0.tar.gz", "https://github.com/KhronosGroup/Vulkan-Loader/archive/refs/tags/vulkan-sdk-1.4.370.0/Vulkan-Loader-1.4.370.0.tar.gz"]
+sha256 = ["e5c30210ffe513138552c12f5e3cc98224c9982df6ed93a4b7c76e7a8524ac1e", "9cee8f35624609197e5d9893867bd49b6be2c527099925bf782c916883abaff3"]
+build = '''
+cmake -S Vulkan-Headers-vulkan-sdk-1.4.370.0 -B h -DCMAKE_INSTALL_PREFIX=/usr -DVULKAN_HEADERS_ENABLE_TESTS=OFF
+DESTDIR=$PKG cmake --install h
+cmake -S Vulkan-Loader-vulkan-sdk-1.4.370.0 -B l -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_SYSCONFDIR=/etc -DVULKAN_HEADERS_INSTALL_DIR=$PKG/usr -DBUILD_TESTS=OFF
+cmake --build l -j$(nproc)
+DESTDIR=$PKG cmake --install l
+install -Dm644 Vulkan-Loader-vulkan-sdk-1.4.370.0/LICENSE.txt $PKG/usr/share/licenses/vulkan-loader/LICENSE.txt
+'''

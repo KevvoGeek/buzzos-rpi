@@ -1,0 +1,62 @@
+# Scripts de bpm para buzz-desktop
+fix_users() {
+    # el escritorio necesita el grupo video (seatd) e input/audio: para los usuarios nuevos…
+    if [ -f /etc/default/useradd ]; then
+        sed -i 's/^GROUPS=.*/GROUPS=audio,video,input,cdrom/' /etc/default/useradd
+        grep -q '^GROUPS=' /etc/default/useradd || echo 'GROUPS=audio,video,input,cdrom' >> /etc/default/useradd
+    fi
+    # …y para los que ya existen (usuarios normales, uid >= 1000)
+    awk -F: '$3 >= 1000 && $3 < 60000 {print $1}' /etc/passwd | while read -r u; do
+        for g in audio video input cdrom; do
+            id -nG "$u" | tr ' ' '\n' | grep -qx "$g" || usermod -aG "$g" "$u"
+        done
+    done
+}
+
+# ---- buzz-dm: pantalla de inicio de sesión en tty1 ----
+DM_LINE='1:2345:respawn:/usr/sbin/buzz-dm'
+setup_dm() {
+    # usuario sin privilegios para la pantalla de bienvenida (necesita la tarjeta gráfica y el teclado)
+    if ! grep -q '^buzzdm:' /etc/passwd; then
+        useradd -r -M -d /run/buzz-dm -s /bin/false -c "Pantalla de inicio de BuzzOS" -G video,input buzzdm
+    fi
+    [ -f /etc/inittab ] || return 0
+    # si tty1 tenía inicio automático con agetty, pasarlo a /etc/buzz-dm.conf
+    auto=$(sed -n 's#^1:2345:respawn:/sbin/agetty .*--autologin \([^ ]*\) .*#\1#p' /etc/inittab)
+    if [ ! -f /etc/buzz-dm.conf ]; then
+        printf '# buzz-dm: inicio de sesión de BuzzOS\n# autologin=USUARIO entra solo al arrancar (al cerrar sesión se pide contraseña)\nautologin=%s\n' "$auto" > /etc/buzz-dm.conf
+    fi
+    # el cambio de tty1 se aplica en el siguiente arranque (no se interrumpe la sesión actual)
+    sed -i "s#^1:2345:respawn:.*#$DM_LINE#" /etc/inittab
+}
+# ---- buzz-splash: arranque y apagado gráficos ----
+setup_splash() {
+    [ -x /etc/rc.d/init.d/splash ] || return 0
+    ln -sf ../init.d/splash /etc/rc.d/rcS.d/S01splash
+    for l in 2 3 4 5; do [ -d /etc/rc.d/rc$l.d ] && ln -sf ../init.d/splash /etc/rc.d/rc$l.d/S99splash; done
+    for l in 0 6; do [ -d /etc/rc.d/rc$l.d ] && ln -sf ../init.d/splash /etc/rc.d/rc$l.d/K01splash; done
+    # que sendsignals no lo mate al apagar
+    f=/etc/rc.d/init.d/sendsignals
+    [ -f $f ] && sed -i 's/^\( *\)omit=$(pidof mdmon)$/\1omit=$(pidof mdmon buzz-splash | tr " " ",")/' $f
+    # sin la pausa de «Press I to enter interactive startup» (no se vería tras el logo)
+    f=/etc/sysconfig/rc.site
+    if [ -f $f ]; then
+        grep -q '^IPROMPT=' $f && sed -i 's/^IPROMPT=.*/IPROMPT="no"/' $f || echo 'IPROMPT="no"' >> $f
+    fi
+}
+remove_splash() {
+    rm -f /etc/rc.d/rc?.d/[SK][0-9][0-9]splash
+    f=/etc/rc.d/init.d/sendsignals
+    [ -f $f ] && sed -i 's/omit=$(pidof mdmon buzz-splash | tr " " ",")/omit=$(pidof mdmon)/' $f
+}
+post_install() { fix_users; setup_dm; setup_splash; }
+post_upgrade() { fix_users; setup_dm; setup_splash; }
+post_remove() {
+    remove_splash
+    # sin escritorio, tty1 vuelve a la consola de texto (conservando el inicio automático)
+    auto=$(sed -n 's/^autologin=//p' /etc/buzz-dm.conf 2>/dev/null)
+    if [ -n "$auto" ]; then line="1:2345:respawn:/sbin/agetty --noclear --autologin $auto tty1 9600"
+    else line="1:2345:respawn:/sbin/agetty --noclear tty1 9600"; fi
+    [ -f /etc/inittab ] && sed -i "s#^1:2345:respawn:/usr/sbin/buzz-dm#$line#" /etc/inittab
+    return 0
+}

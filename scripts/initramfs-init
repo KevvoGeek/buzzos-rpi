@@ -1,0 +1,88 @@
+#!/bin/bash
+# init del initramfs de BuzzOS Live
+export PATH=/usr/bin:/usr/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev
+# con «splash» no se escribe nada: el logo que dejó buzzboot sigue en pantalla hasta buzz-splash
+grep -qw splash /proc/cmdline && QUIET=1
+say() { [ -n "$QUIET" ] || echo -e "$*"; }
+say "\e[1;33m▄▄▄ BuzzOS Live\e[0m — buscando el medio de arranque..."
+
+LABEL=BUZZOS_LIVE
+for arg in $(cat /proc/cmdline); do
+  case $arg in buzzos.label=*) LABEL=${arg#*=} ;; buzzos.debug) DEBUG=1 ;; esac
+done
+rescue() { echo -e "\e[1;31m$*\e[0m"; echo "Shell de rescate (exit para reintentar)"; bash; }
+
+mkdir -p /run
+mount -t tmpfs -o mode=0755,size=75% tmpfs /run
+mkdir -p /run/buzzos/{medium,sfs,rw} /newroot
+
+# El medio se reconoce por su contenido, no solo por la etiqueta: grabada en un USB, la ISO tiene además una partición
+# HFS+ (arranque en Mac) con la misma etiqueta, y «blkid -L» devuelve esa, que el kernel no sabe montar.
+# Primero el disco entero (ISO grabada tal cual, CD) y luego las particiones (USB en FAT hecho copiando los archivos).
+M=/run/buzzos/medium
+find_medium() {
+  local d n t pass
+  for pass in disco particion; do
+    for d in /sys/class/block/*; do
+      n=${d##*/}
+      case $n in loop*|ram*|zram*|dm-*|md*|fd*) continue ;; esac
+      if [ -e $d/partition ]; then [ $pass = particion ] || continue; else [ $pass = disco ] || continue; fi
+      [ "$(blkid -p -o value -s LABEL /dev/$n 2>/dev/null)" = "$LABEL" ] || continue
+      t=$(blkid -p -o value -s TYPE /dev/$n 2>/dev/null)
+      case $t in iso9660|vfat) ;; *) continue ;; esac
+      mount -t $t -o ro /dev/$n $M 2>/dev/null || continue
+      [ -f $M/buzzos/root.sfs ] && { DEV=/dev/$n; return 0; }
+      umount $M
+    done
+  done
+  return 1
+}
+DEV=
+while [ -z "$DEV" ]; do
+  for i in $(seq 1 150); do find_medium && break; sleep 0.2; done
+  [ -n "$DEV" ] || { blkid; rescue "No se encontró el medio de arranque de BuzzOS (etiqueta $LABEL)"; }
+done
+[ -n "$DEBUG" ] && rescue "debug: medio en $DEV"
+# copytoram: carga el sistema en RAM y libera el medio
+SFS=/run/buzzos/medium/buzzos/root.sfs
+if grep -qw copytoram /proc/cmdline; then
+  say "Copiando el sistema a la RAM..."; cp $SFS /run/buzzos/root.sfs && SFS=/run/buzzos/root.sfs
+fi
+mount -t squashfs -o loop,ro "$SFS" /run/buzzos/sfs || rescue "No se pudo montar root.sfs"
+mkdir -p /run/buzzos/rw/{upper,work}
+mount -t overlay overlay -o lowerdir=/run/buzzos/sfs,upperdir=/run/buzzos/rw/upper,workdir=/run/buzzos/rw/work /newroot \
+  || rescue "No se pudo montar overlayfs"
+
+# --- ajustes solo para la sesión live (van a la capa en RAM, no al sistema instalado)
+R=/newroot
+echo buzzos-live > $R/etc/hostname
+touch $R/etc/buzzos-live
+# la raíz live es un overlay en RAM: no hay nada que comprobar con fsck ni que remontar
+rm -f $R/etc/rc.d/rcS.d/S*checkfs
+sed -i -e 's#^\( *\)mount --options remount,rw / >/dev/null$#\1true#' \
+       -e 's#^\( *\)mount --options remount,ro /$#\1mount --options remount,ro / 2>/dev/null || true#' $R/etc/rc.d/init.d/mountfs
+sed -i -e 's#^1:2345:respawn:/sbin/agetty --noclear tty1 9600#1:2345:respawn:/sbin/agetty --noclear --autologin root tty1 9600#' \
+       -e 's#^S0:2345:respawn:/sbin/agetty -L 115200 ttyS0 vt100#S0:2345:respawn:/sbin/agetty -L --autologin root 115200 ttyS0 vt100#' $R/etc/inittab
+# con la pantalla de inicio buzz-dm en tty1: entrar como root directamente
+[ -f $R/etc/buzz-dm.conf ] && sed -i 's/^autologin=.*/autologin=root/' $R/etc/buzz-dm.conf
+cat > $R/etc/motd <<'EOT'
+
+  Bienvenido a BuzzOS Live
+
+  · Instalar en disco:      binstall
+  · Información:            sysfetch
+  · Paquetes:               bpm list | bpm search <texto>
+  · Servicios:              bsvc list
+  · Editor / shell propias: bedit, bsh
+
+EOT
+[ -e $R/etc/rc.d/rc3.d/S21dhcpcd ] || true
+
+# /run con los montajes del medio pasa al sistema real (los bootscripts no lo vuelven a montar)
+mount --move /run $R/run
+umount /sys /proc 2>/dev/null
+mount --move /dev $R/dev 2>/dev/null || umount /dev
+exec switch_root $R /sbin/init

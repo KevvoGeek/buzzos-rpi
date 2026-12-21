@@ -1,0 +1,16 @@
+name = "zsh"
+version = "5.9.3"
+description = "Intérprete de órdenes zsh"
+license = "MIT"
+depends = ["buzzos-base"]
+source = ["https://www.zsh.org/pub/zsh-5.9.3.tar.xz"]
+sha256 = ["460a07591097aab196da8befad6941e9495bd8412d1470e2fc3fac6b74d40c26"]
+install = "zsh.install"
+build = '''
+cd zsh-5.9.3
+./configure --prefix=/usr --sysconfdir=/etc/zsh --enable-etcdir=/etc/zsh --with-tcsetpgrp
+make
+make DESTDIR=$PKG install
+install -Dm644 LICENCE $PKG/usr/share/licenses/zsh/LICENCE
+install -d $PKG/etc/zsh; echo 'emulate sh -c "source /etc/profile"' > $PKG/etc/zsh/zprofile
+'''

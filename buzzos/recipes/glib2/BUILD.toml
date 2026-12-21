@@ -1,0 +1,18 @@
+name = "glib2"
+version = "2.90.2"
+description = "Biblioteca base de GTK (GLib, GObject, GIO)"
+license = "LGPL-2.1"
+depends = ["buzzos-base"]
+source = [
+  "https://download.gnome.org/sources/glib/2.90/glib-2.90.2.tar.xz"
+]
+sha256 = [
+  "edf473b4f5ee70a31d2410622ee605dc4a2c8c46dbc0ec53c9abbaf3960232fd"
+]
+build = '''
+cd glib-2.90.2
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release --wrap-mode=nofallback -D introspection=disabled -D glib_debug=disabled -D man-pages=disabled -D sysprof=disabled -D tests=false
+ninja
+DESTDIR=$PKG ninja install
+'''

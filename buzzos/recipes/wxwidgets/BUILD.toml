@@ -1,0 +1,18 @@
+name = "wxwidgets"
+version = "3.2.12"
+description = "Interfaz gráfica wxWidgets sobre GTK 3 (Wayland)"
+license = "wxWindows"
+depends = ["buzzos-base", "gtk3", "libpng", "libjpeg-turbo"]
+source = [
+  "https://github.com/wxWidgets/wxWidgets/releases/download/v3.2.12/wxWidgets-3.2.12.tar.bz2"
+]
+sha256 = [
+  "a62719bb5e1dcc41c1a6fc1eecd499c7ee8521f70402c7b1bb3342a1e16344e0"
+]
+build = '''
+cd wxWidgets-3.2.12
+./configure --prefix=/usr --libdir=/usr/lib --with-gtk=3 --enable-unicode --enable-shared --with-libpng=sys --with-libjpeg=sys --with-zlib=sys --with-expat=sys --with-regex=builtin --without-libtiff --without-opengl --without-libnotify --without-gtkprint --without-sdl --without-liblzma --disable-mediactrl --disable-webview --disable-tests
+make
+make DESTDIR=$PKG install
+if [ -L $PKG/usr/bin/wx-config ]; then ln -sf ../lib/wx/config/$(ls $PKG/usr/lib/wx/config | head -1) $PKG/usr/bin/wx-config; fi
+'''

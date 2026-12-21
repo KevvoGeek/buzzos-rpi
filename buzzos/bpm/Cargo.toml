@@ -1,0 +1,26 @@
+[package]
+name = "bpm"
+description = "BuzzOS Package Manager"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "bpm"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+tar = "0.4"
+zstd = "0.13"
+sha2 = "0.10"
+ureq = "3"
+ed25519-dalek = "2"
+getrandom = "0.3"
+libc = "0.2"

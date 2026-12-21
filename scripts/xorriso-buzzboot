@@ -1,0 +1,12 @@
+#!/bin/bash
+# Envoltorio de xorriso para grub-mkrescue: cambia la imagen de arranque UEFI (efi.img, solo GRUB) por
+# la de BuzzOS (buzzboot + kernel + initrd), y deja el GRUB original dentro como «modo avanzado».
+set -e
+args=("$@"); dir=
+for ((i=0; i<${#args[@]}; i++)); do [ "${args[i]}" = "-r" ] && dir=${args[i+1]}; done
+if [ -n "$dir" ] && [ -f "$dir/efi.img" ] && [ -f "$BUZZ_EFIBOOT" ]; then
+    mcopy -o -i "$dir/efi.img" ::/efi/boot/bootx64.efi "$BUZZ_GRUBX64" 2>/dev/null || true
+    [ -s "$BUZZ_GRUBX64" ] && mcopy -o -i "$BUZZ_EFIBOOT" "$BUZZ_GRUBX64" ::/EFI/BuzzOS/grubx64.efi
+    cp "$BUZZ_EFIBOOT" "$dir/efi.img"
+fi
+exec xorriso "$@"

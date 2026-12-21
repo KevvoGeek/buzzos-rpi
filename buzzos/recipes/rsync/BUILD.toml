@@ -1,0 +1,17 @@
+name = "rsync"
+version = "3.5.2"
+description = "Copia y sincronización de archivos, en local o por red"
+license = "GPL-3.0"
+depends = ["buzzos-base"]
+source = [
+  "https://www.samba.org/ftp/rsync/src/rsync-3.5.2.tar.gz"
+]
+sha256 = [
+  "a10d591825251e070f74c98df3daad195def4ed81b4a2de16169026aea33f6c8"
+]
+build = '''
+cd rsync-3.5.2
+./configure --prefix=/usr --disable-xxhash --disable-lz4 --disable-md2man --disable-idn --without-included-zlib
+make
+make DESTDIR=$PKG install
+'''

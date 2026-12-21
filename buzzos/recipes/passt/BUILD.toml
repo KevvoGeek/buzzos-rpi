@@ -1,0 +1,14 @@
+name = "passt"
+version = "2026.12.04"
+description = "pasta y passt: red sin privilegios para contenedores y máquinas virtuales"
+license = "GPL-2.0-or-later AND BSD-3-Clause"
+depends = ["buzzos-base"]
+source = ["https://passt.top/passt/snapshot/passt-2026_12_04.a39d958.tar.xz"]
+sha256 = ["664e4c8dc7fddf7acc250685eeb39ab0fc4c9d4e3ea2ab135ec226f5d0864a50"]
+build = '''
+cd passt-2026_12_04.a39d958
+make VERSION=2026_12_04.a39d958
+make DESTDIR=$PKG prefix=/usr install
+rm -rf $PKG/usr/share/doc
+install -Dm644 LICENSES/GPL-2.0-or-later.txt $PKG/usr/share/licenses/passt/GPL-2.0-or-later.txt 2>/dev/null || install -Dm644 COPYING $PKG/usr/share/licenses/passt/COPYING
+'''

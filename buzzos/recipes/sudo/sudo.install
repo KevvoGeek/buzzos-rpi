@@ -1,0 +1,5 @@
+post_install() {
+  chown root:root /usr/bin/sudo && chmod 4111 /usr/bin/sudo
+  chmod 440 /etc/sudoers /etc/sudoers.d/00-buzzos 2>/dev/null || true
+}
+post_upgrade() { post_install; }

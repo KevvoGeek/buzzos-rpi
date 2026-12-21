@@ -1,0 +1,20 @@
+name = "seatd"
+version = "0.9.3"
+description = "Gestión de asientos (acceso a teclado, ratón y GPU sin root)"
+license = "MIT"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/kennylevinsen/seatd/archive/0.9.3/seatd-0.9.3.tar.gz"
+]
+sha256 = [
+  "302564d54d8e28191fadfd734f2675ecb0c9e0615a58011b89ef15dfa4dbaa96"
+]
+install = "seatd.install"
+build = '''
+cd seatd-0.9.3
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release -D server=enabled -D libseat-seatd=enabled -D libseat-builtin=enabled -D libseat-logind=disabled -D man-pages=disabled -D examples=disabled
+ninja
+DESTDIR=$PKG ninja install
+install -Dm755 $RECIPE/seatd.init $PKG/etc/rc.d/init.d/seatd
+'''

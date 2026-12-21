@@ -1,0 +1,15 @@
+nspr
+nss
+dbus
+libxml2
+shared-mime-info
+libjpeg-turbo
+gdk-pixbuf
+at-spi2-core
+libepoxy
+pango
+libcups
+hicolor-icon-theme
+gtk3
+liberation-fonts
+brave-browser

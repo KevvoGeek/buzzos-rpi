@@ -1,0 +1,15 @@
+name = "nvme-cli"
+version = "3.3"
+description = "Administra discos NVMe: estado, registros, firmware y borrado seguro"
+license = "GPL-2.0-or-later"
+depends = ["buzzos-base"]
+source = ["https://github.com/linux-nvme/nvme-cli/archive/refs/tags/v3.3.tar.gz"]
+sha256 = ["41cb53ccc6aa2c7678fefef5a047f7920f0c31dee34e3cc96ea4389d236d6fe5"]
+build = '''
+cd nvme-cli-3.3
+meson setup build --prefix=/usr --libdir=/usr/lib --buildtype=release -Ddocs=false -Dpython=disabled -Dtests=false -Dexamples=false -Djson-c=disabled -Dopenssl=enabled -Dkeyutils=disabled -Dlibdbus=disabled -Dsystemddir=/usr/lib/systemd -Dudevrulesdir=/usr/lib/udev/rules.d -Ddracutrulesdir=/usr/lib/dracut 2>&1 || meson setup build --prefix=/usr --libdir=/usr/lib --buildtype=release -Ddocs=false
+ninja -C build
+DESTDIR=$PKG ninja -C build install
+rm -rf $PKG/usr/lib/systemd $PKG/usr/lib/dracut
+install -Dm644 LICENSE $PKG/usr/share/licenses/nvme-cli/LICENSE
+'''

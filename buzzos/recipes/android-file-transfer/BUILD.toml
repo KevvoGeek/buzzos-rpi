@@ -1,0 +1,18 @@
+name = "android-file-transfer"
+version = "4.6"
+description = "Abre móviles Android por USB (MTP)"
+license = "LGPL-2.1"
+depends = ["buzzos-base", "fuse3"]
+source = [
+  "https://github.com/whoozle/android-file-transfer-linux/archive/refs/tags/v4.6.tar.gz"
+]
+sha256 = [
+  "d8bcbd1ea5854e2653661f7e953c955531eed540ca9aee966ae9bb64149f69e4"
+]
+build = '''
+cd android-file-transfer-linux-4.6
+cmake -B bpm-build -D CMAKE_INSTALL_PREFIX=/usr -D CMAKE_INSTALL_LIBDIR=lib -D CMAKE_BUILD_TYPE=Release -D BUILD_QT_UI=OFF -D BUILD_FUSE=ON -D BUILD_TAGLIB=OFF -D BUILD_PYTHON=OFF
+cmake --build bpm-build -j$(nproc)
+DESTDIR=$PKG cmake --install bpm-build
+install -Dm644 $RECIPE/69-buzzos-mtp.rules $PKG/usr/lib/udev/rules.d/69-buzzos-mtp.rules
+'''

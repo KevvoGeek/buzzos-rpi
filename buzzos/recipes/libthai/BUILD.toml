@@ -1,0 +1,15 @@
+name = "libthai"
+version = "0.1.30"
+description = "Corte de palabras en tailandés (la piden Pango y GTK de algunas aplicaciones)"
+license = "LGPL-2.1-or-later"
+depends = ["buzzos-base", "libdatrie"]
+source = ["https://github.com/tlwg/libthai/releases/download/v0.1.30/libthai-0.1.30.tar.xz"]
+sha256 = ["ddba8b53dfe584c3253766030218a88825488a51a7deef041d096e715af64bdd"]
+build = '''
+cd libthai-0.1.30
+./configure --prefix=/usr --disable-static --disable-doxygen-doc
+make
+make DESTDIR=$PKG install
+rm -rf $PKG/usr/share/doc
+install -Dm644 COPYING $PKG/usr/share/licenses/libthai/COPYING
+'''

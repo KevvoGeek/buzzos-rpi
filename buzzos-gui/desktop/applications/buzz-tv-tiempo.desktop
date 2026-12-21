@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=El tiempo
+Comment=Ahora y los próximos 7 días
+Exec=buzz-tv-tiempo
+Icon=tv-tiempo
+Categories=Utility;
+NoDisplay=true
+X-BuzzOS-TV=true
+X-BuzzOS-TV-Color=#2d6a9f

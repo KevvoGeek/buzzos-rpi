@@ -1,0 +1,17 @@
+name = "libnl"
+version = "3.12.0"
+description = "Bibliotecas Netlink (para wpa_supplicant e iw)"
+license = "LGPL-2.1"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/thom311/libnl/releases/download/libnl3_12_0/libnl-3.12.0.tar.gz"
+]
+sha256 = [
+  "fc51ca7196f1a3f5fdf6ffd3864b50f4f9c02333be28be4eeca057e103c0dd18"
+]
+build = '''
+cd libnl-3.12.0
+./configure --prefix=/usr --sysconfdir=/etc --disable-static
+make
+make DESTDIR=$PKG install
+'''

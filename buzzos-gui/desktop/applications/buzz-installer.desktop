@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar BuzzOS
+Comment=Instala BuzzOS en un disco
+Exec=buzz-installer
+Icon=system-os-installer

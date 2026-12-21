@@ -1,0 +1,14 @@
+name = "krb5"
+version = "1.22.5"
+description = "Autenticación Kerberos"
+license = "MIT"
+depends = ["buzzos-base", "openssl"]
+source = ["https://kerberos.org/dist/krb5/1.22/krb5-1.22.5.tar.gz"]
+sha256 = ["b46a99a5e56ea8f027e9315dd0a149f37b72257d56c61d415d6293d43674f43d"]
+build = '''
+cd krb5-1.22.5/src
+CFLAGS="-O2 -Wno-error=discarded-qualifiers" ./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var/lib --runstatedir=/run --with-system-et --with-system-verto=no --enable-dns-for-realm --disable-rpath --without-readline
+make
+make DESTDIR=$PKG install
+rm -rf $PKG/var $PKG/usr/share/examples
+'''

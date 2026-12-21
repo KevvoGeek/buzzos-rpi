@@ -1,0 +1,21 @@
+name = "alsa-lib"
+version = "1.2.16.1"
+description = "Biblioteca de sonido ALSA"
+license = "LGPL-2.1"
+depends = ["buzzos-base"]
+source = [
+  "https://www.alsa-project.org/files/pub/lib/alsa-lib-1.2.16.1.tar.bz2",
+  "https://www.alsa-project.org/files/pub/lib/alsa-ucm-conf-1.2.16.1.tar.bz2"
+]
+sha256 = [
+  "f740db7f488255944ffd4428416ee3390a96742856916433df468c281436480e",
+  "cf3d1c07e089a83c4ece2c20f05dd6a8aab7fcd108768c38811386880575492b"
+]
+build = '''
+cd alsa-lib-1.2.16.1
+./configure --prefix=/usr --disable-static
+make
+make DESTDIR=$PKG install
+mkdir -p $PKG/usr/share/alsa
+tar -C $PKG/usr/share/alsa --strip-components=1 -xf ../alsa-ucm-conf-1.2.16.1.tar.bz2 2>/dev/null || cp -r ../alsa-ucm-conf-1.2.16.1/ucm2 ../alsa-ucm-conf-1.2.16.1/ucm $PKG/usr/share/alsa/ 2>/dev/null || true
+'''

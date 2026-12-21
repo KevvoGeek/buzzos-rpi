@@ -1,0 +1,3 @@
+# sin red no falla la instalación: «sudo dvb-firmware-get» lo vuelve a intentar
+post_install() { dvb-firmware-get || echo "dvb-firmware: sin conexión; ejecuta «sudo dvb-firmware-get» más tarde"; true; }
+post_upgrade() { post_install; }

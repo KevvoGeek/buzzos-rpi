@@ -1,0 +1,9 @@
+_vivo() { [ "$(stat -Lc %d:%i /)" = "$(stat -Lc %d:%i /proc/1/root/ 2>/dev/null)" ]; }
+post_install() {
+  getent group mysql >/dev/null || groupadd -g 89 mysql
+  getent passwd mysql >/dev/null || useradd -c 'Servidor MariaDB' -d /var/lib/mysql -g mysql -s /bin/false -u 89 mysql
+  install -d -o mysql -g mysql -m700 /var/lib/mysql
+  true
+}
+post_upgrade() { _vivo && [ -e /run/mysqld/mysqld.pid ] && bsvc restart mariadb >/dev/null 2>&1 || true; }
+pre_remove() { _vivo && bsvc stop mariadb >/dev/null 2>&1; bsvc disable mariadb >/dev/null 2>&1 || true; }

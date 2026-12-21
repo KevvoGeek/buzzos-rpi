@@ -1,0 +1,18 @@
+name = "argon2"
+version = "20190702"
+description = "Biblioteca de derivación de claves Argon2"
+license = "Apache-2.0"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/P-H-C/phc-winner-argon2/archive/refs/tags/20190702.tar.gz"
+]
+sha256 = [
+  "daf972a89577f8772602bf2eb38b6a3dd3d922bf5724d45e7f9589b5e830442c"
+]
+build = '''
+cd phc-winner-argon2-20190702
+make PREFIX=/usr LIBRARY_REL=lib OPTTARGET=none
+make PREFIX=/usr LIBRARY_REL=lib OPTTARGET=none DESTDIR=$PKG install
+rm -f $PKG/usr/lib/libargon2.a
+if [ ! -f $PKG/usr/lib/pkgconfig/libargon2.pc ]; then find $PKG -name libargon2.pc; exit 1; fi
+'''

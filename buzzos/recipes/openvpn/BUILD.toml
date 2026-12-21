@@ -1,0 +1,24 @@
+name = "openvpn"
+version = "2.7.10"
+description = "Red privada OpenVPN"
+license = "GPL-2.0-only"
+depends = ["buzzos-base", "openssl"]
+source = [
+  "https://build.openvpn.net/downloads/releases/openvpn-2.7.10.tar.gz",
+  "https://people.redhat.com/sgrubb/libcap-ng/libcap-ng-0.8.5.tar.gz"
+]
+sha256 = [
+  "0584613ade97a5ab67bf3e7b99feaaf6a70d50f8a2600a66cc32ed2458d64d63",
+  "3ba5294d1cbdfa98afaacfbc00b6af9ed2b83e8a21817185dfd844cc8c7ac6ff"
+]
+build = '''
+# libcap-ng solo la usa OpenVPN: va dentro
+( cd libcap-ng-0.8.5; ./configure --prefix=$PWD/../cap --disable-shared --enable-static --without-python3; make; make install )
+export PKG_CONFIG_PATH=$PWD/cap/lib/pkgconfig
+cd openvpn-2.7.10
+./configure --prefix=/usr --sbindir=/usr/sbin --disable-lzo --disable-lz4 --disable-dco --disable-plugin-auth-pam --disable-unit-tests --with-crypto-library=openssl
+make
+make DESTDIR=$PKG install
+rm -rf $PKG/usr/include; find $PKG -name "*.la" -delete
+install -Dm644 COPYING $PKG/usr/share/licenses/openvpn/COPYING
+'''

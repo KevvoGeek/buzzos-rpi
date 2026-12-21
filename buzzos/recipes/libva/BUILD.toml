@@ -1,0 +1,13 @@
+name = "libva"
+version = "2.24.1"
+description = "Vídeo por hardware (VA-API)"
+license = "MIT"
+depends = ["buzzos-base", "libdrm", "wayland"]
+source = ["https://github.com/intel/libva/archive/refs/tags/2.24.1.tar.gz"]
+sha256 = ["0b4a3649ee8d683b9cce2ef094df4fb039d276c0cef7e49337c43d3b297b9f42"]
+build = '''
+cd libva-2.24.1
+meson setup b --prefix=/usr --libdir=lib --buildtype=release -D with_x11=no -D with_glx=no -D with_wayland=yes -D disable_drm=false -D driverdir=/usr/lib/dri
+ninja -C b
+DESTDIR=$PKG ninja -C b install
+'''

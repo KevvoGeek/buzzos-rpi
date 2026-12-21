@@ -1,0 +1,17 @@
+name = "libXrandr"
+version = "1.5.5"
+description = "Extensión XRandR (cliente)"
+license = "MIT"
+depends = ["buzzos-base", "libXext", "libXrender"]
+source = [
+  "https://www.x.org/pub/individual/lib/libXrandr-1.5.5.tar.xz"
+]
+sha256 = [
+  "72b922c2e765434e9e9f0960148070bd4504b288263e2868a4ccce1b7cf2767a"
+]
+build = '''
+cd libXrandr-1.5.5
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static 
+make
+make DESTDIR=$PKG install
+'''

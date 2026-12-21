@@ -1,0 +1,18 @@
+post_install() {
+  getent group sshd >/dev/null || groupadd -g 50 sshd
+  getent passwd sshd >/dev/null || useradd -c 'sshd PrivSep' -d /var/lib/sshd -g sshd -s /bin/false -u 50 sshd
+  install -d -g sys -m700 /var/lib/sshd
+  ssh-keygen -A >/dev/null 2>&1 || true
+  echo "openssh: el servidor está parado; actívalo con «bsvc enable sshd && bsvc start sshd»"
+}
+# las primeras ISO llevaban dentro unas claves ya hechas, iguales en todos los equipos: si son esas, se cambian por unas propias
+KNOWN="0a6757fd63bae8c0b1a0bb728506a4a492d33b02a457b6fae90b161d6ef0ba64 294e8e6fea5519ddbe37cd7ea825ce22708122b80c2a2bac2cef611d0c9aefa8 4fe0615e85748a8277887131ee0830a367a1390a07dff2a2d3f2ddb0d085ca48 e06076edef9300a832a875c06eec4ec559fa8cb6d9123e5fd4f9138c4bca982b"
+post_upgrade() {
+  local f s new=
+  for f in /etc/ssh/ssh_host_*_key.pub; do
+    [ -f "$f" ] || continue; s=$(sha256sum < "$f"); case " $KNOWN " in *" ${s%% *} "*) rm -f "$f" "${f%.pub}"; new=1 ;; esac
+  done
+  post_install >/dev/null
+  [ -z "$new" ] || echo "openssh: este equipo tenía las claves SSH de la ISO; ahora tiene unas propias. Si usas sshd: «bsvc restart sshd», y al conectarte desde otro equipo te avisará del cambio"
+}
+pre_remove() { bsvc disable sshd >/dev/null 2>&1 || true; }

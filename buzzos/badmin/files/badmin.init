@@ -1,0 +1,18 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            badmin
+# Required-Start:      $local_fs
+# Default-Start:       2 3 4 5
+# Default-Stop:
+# Short-Description:   Vuelve a aplicar el brillo y el perfil de energía elegidos en Configuración
+### END INIT INFO
+. /lib/lsb/init-functions
+
+case "$1" in
+  start)
+    [ -f /etc/sysconfig/power-profile ] && /usr/bin/badmin power-profile "$(cat /etc/sysconfig/power-profile)" >/dev/null 2>&1
+    [ -f /etc/sysconfig/brightness ] && /usr/bin/badmin brightness "$(cat /etc/sysconfig/brightness)" >/dev/null 2>&1
+    exit 0 ;;
+  stop|restart|status) exit 0 ;;
+  *) echo "Usage: $0 {start}"; exit 1 ;;
+esac

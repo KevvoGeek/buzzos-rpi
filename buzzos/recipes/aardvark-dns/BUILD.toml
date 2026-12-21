@@ -1,0 +1,17 @@
+name = "aardvark-dns"
+version = "2.1.0"
+description = "DNS interno de las redes de podman"
+license = "Apache-2.0"
+depends = ["buzzos-base"]
+makedepends = ["rust"]
+source = ["aardvark-dns-2.1.0.tar.gz::https://github.com/containers/aardvark-dns/archive/refs/tags/v2.1.0.tar.gz", "https://github.com/containers/aardvark-dns/releases/download/v2.1.0/aardvark-dns-v2.1.0-vendor.tar.gz"]
+sha256 = ["daf871488603e659b0501224cf0731ac317809b1d1701fc061cb4f6ae39a894f", "6e6366828d4cd2ccf3cfe07657d8aba083045605696b4f74967c2c8340f51500"]
+build = '''
+
+mv vendor aardvark-dns-2.1.0/
+cd aardvark-dns-2.1.0
+mkdir -p .cargo; printf '[source.crates-io]\nreplace-with = "vendored-sources"\n[source.vendored-sources]\ndirectory = "vendor"\n' > .cargo/config.toml
+cargo build --release --offline
+install -Dm755 target/release/aardvark-dns $PKG/usr/libexec/podman/aardvark-dns
+install -Dm644 LICENSE $PKG/usr/share/licenses/aardvark-dns/LICENSE
+'''

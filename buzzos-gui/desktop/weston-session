@@ -1,0 +1,49 @@
+#!/bin/bash
+# weston-session — escritorio de reserva con Weston (si buzz-shell no puede arrancar)
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+export XDG_SESSION_TYPE=wayland XCURSOR_SIZE=24
+CFG="$XDG_RUNTIME_DIR/weston.ini"
+
+# distribución de teclado: la de la consola (/etc/sysconfig/console) traducida a XKB
+. /etc/sysconfig/console 2>/dev/null
+case "${KEYMAP:-es}" in
+  es) XKB=es ;; la-latin1) XKB=latam ;; uk) XKB=gb ;; pt-latin1) XKB=pt ;; *) XKB=${KEYMAP:-us} ;;
+esac
+
+{
+cat <<EOT
+[core]
+idle-time=0
+require-input=false
+
+[shell]
+background-color=0xff16161a
+panel-color=0xff202026
+panel-position=top
+clock-format=minutes
+locking=false
+animation=fade
+cursor-size=24
+
+[keyboard]
+keymap_layout=$XKB
+
+[terminal]
+font=DejaVu Sans Mono
+font-size=14
+EOT
+L() { printf '\n[launcher]\nicon=/usr/share/buzzos/icons/%s.png\npath=%s\ndisplayname=%s\n' "$1" "$2" "$3"; }
+[ -e /etc/buzzos-live ] && L installer /usr/bin/buzz-installer "Instalar BuzzOS"
+L terminal /usr/bin/weston-terminal "Terminal"
+L files /usr/bin/buzz-files "Archivos"
+L store /usr/bin/buzz-store "Tienda"
+L monitor /usr/bin/buzz-monitor "Monitor"
+L services /usr/bin/buzz-services "Servicios"
+[ -e /etc/buzzos-live ] && printf '\n[autolaunch]\npath=/usr/bin/buzz-installer\n'
+} > "$CFG"
+
+weston --config="$CFG" --shell=desktop --log="$XDG_RUNTIME_DIR/weston.log" "$@" && exit 0
+# sin aceleración OpenGL utilizable: renderizador por software del compositor
+echo "reintentando con el renderizador pixman…" >&2
+exec weston --config="$CFG" --shell=desktop --renderer=pixman --log="$XDG_RUNTIME_DIR/weston-pixman.log" "$@"

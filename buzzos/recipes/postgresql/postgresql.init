@@ -1,0 +1,30 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            postgresql
+# Required-Start:      $local_fs $network
+# Default-Start:       3 4 5
+# Default-Stop:        0 1 2 6
+# Short-Description:   Base de datos PostgreSQL
+### END INIT INFO
+. /lib/lsb/init-functions
+PID=/var/lib/postgresql/data/postmaster.pid
+up() { p=$(head -n1 $PID 2>/dev/null) && [ -n "$p" ] && [ -d /proc/$p ]; }
+case "$1" in
+  start)
+    log_info_msg "Iniciando postgresql..."
+    if up; then log_success_msg2; exit 0; fi
+    install -d -o postgres -g postgres /run/postgresql
+    # la primera vez se crea la base: solo entra el usuario postgres de este equipo
+    [ -f /var/lib/postgresql/data/PG_VERSION ] || su -s /bin/sh postgres -c "initdb -D /var/lib/postgresql/data -E UTF8 --locale=C.UTF-8 --auth-local=peer --auth-host=scram-sha-256" >/dev/null || { log_failure_msg2; exit 1; }
+    su -s /bin/sh postgres -c "pg_ctl -D /var/lib/postgresql/data -l /var/log/postgresql/postgresql.log -w -o \"-k /run/postgresql\" start" >/dev/null
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo postgresql..."
+    up || { log_success_msg2; exit 0; }
+    su -s /bin/sh postgres -c "pg_ctl -D /var/lib/postgresql/data -m fast -w stop" >/dev/null
+    for i in $(seq 50); do up || break; sleep 0.2; done; ! up
+    evaluate_retval ;;
+  restart) $0 stop; $0 start ;;
+  status) if up; then echo "postgresql is running"; else echo "postgresql is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

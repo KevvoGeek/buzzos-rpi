@@ -1,0 +1,16 @@
+name = "ppp"
+version = "2.5.5"
+description = "Conexión PPPoE con la operadora (pppd y su módulo del kernel)"
+license = "BSD-3-Clause AND GPL-2.0-or-later"
+depends = ["buzzos-base", "openssl"]
+source = ["https://download.samba.org/pub/ppp/ppp-2.5.5.tar.gz"]
+sha256 = ["0ebbcfef906d16cfbb9cbdd19c0d92aa3df2fd8fdd29731f614c58d16a279aa5"]
+build = '''
+cd ppp-2.5.5
+./configure --prefix=/usr --sbindir=/usr/sbin --sysconfdir=/etc --localstatedir=/var --runstatedir=/run --without-pcap --without-pam --without-atm --disable-systemd
+make
+make DESTDIR=$PKG install
+find $PKG -name "*.la" -delete
+rm -rf $PKG/usr/include $PKG/usr/lib/pkgconfig $PKG/etc/ppp/*.example
+install -Dm644 README $PKG/usr/share/licenses/ppp/README
+'''

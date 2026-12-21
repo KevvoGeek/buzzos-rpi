@@ -1,0 +1,18 @@
+name = "pangomm"
+version = "2.46.5"
+description = "Pango para C++"
+license = "LGPL-2.1"
+depends = ["buzzos-base", "pango", "cairomm", "glibmm"]
+source = [
+  "https://download.gnome.org/sources/pangomm/2.46/pangomm-2.46.5.tar.xz"
+]
+sha256 = [
+  "38ca0b050b065de4e3da0c182df657437757063bbf0c4b6c9567ddba019b1d68"
+]
+build = '''
+cd pangomm-2.46.5
+mkdir bpm-build && cd bpm-build
+meson setup .. --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nofallback -D build-documentation=false
+ninja
+DESTDIR=$PKG ninja install
+'''

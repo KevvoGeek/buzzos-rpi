@@ -1,0 +1,17 @@
+name = "tcpdump"
+version = "4.99.7"
+description = "Captura y muestra el tráfico de red"
+license = "BSD-3-Clause"
+depends = ["buzzos-base", "openssl"]
+source = ["https://www.tcpdump.org/release/libpcap-1.11.1.tar.xz", "https://www.tcpdump.org/release/tcpdump-4.99.7.tar.xz"]
+sha256 = ["ac3b1ee6c6b3a52f77d530b4b54d08f8adcb9929c2c47ac5bfd3db70e73df6da", "39675dfa06fb0e99be8da5d4a1784acbaab58ae0870231d956ff7870cb99eec1"]
+build = '''
+# libpcap va dentro del programa
+(cd libpcap-1.11.1 && ./configure --prefix=/usr --disable-shared --disable-dbus --disable-rdma --without-libnl && make)
+ln -sfn libpcap-1.11.1 libpcap
+cd tcpdump-4.99.7
+./configure --prefix=/usr
+make
+make DESTDIR=$PKG install
+install -Dm644 LICENSE $PKG/usr/share/licenses/tcpdump/LICENSE
+'''

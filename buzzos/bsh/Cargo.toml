@@ -1,0 +1,10 @@
+[package]
+name = "bsh"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rustyline = "15"
+glob = "0.3"
+libc = "0.2"

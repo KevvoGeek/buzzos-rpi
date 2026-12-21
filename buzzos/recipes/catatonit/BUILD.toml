@@ -1,0 +1,15 @@
+name = "catatonit"
+version = "0.2.1"
+description = "Proceso init mínimo para contenedores (podman --init)"
+license = "GPL-2.0-or-later"
+depends = ["buzzos-base"]
+source = ["catatonit-0.2.1.tar.xz::https://github.com/openSUSE/catatonit/releases/download/v0.2.1/catatonit.tar.xz"]
+sha256 = ["9950425501af862e12f618bdc930ea755c46db6a16072a1462b4fc93b2bd59bc"]
+build = '''
+cd catatonit-0.2.1
+./autogen.sh
+./configure --prefix=/usr
+make
+install -Dm755 catatonit $PKG/usr/libexec/podman/catatonit
+install -Dm644 COPYING $PKG/usr/share/licenses/catatonit/COPYING
+'''

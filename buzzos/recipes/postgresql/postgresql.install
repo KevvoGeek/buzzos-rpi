@@ -1,0 +1,8 @@
+post_install() {
+  getent group postgres >/dev/null || groupadd -r postgres
+  getent passwd postgres >/dev/null || useradd -r -g postgres -d /var/lib/postgresql -s /bin/false -c "postgresql" postgres
+  install -d -o postgres -g postgres -m700 /var/lib/postgresql; install -d -o postgres -g postgres -m750 /var/log/postgresql
+  echo "postgresql: está parado; actívalo con «bsvc enable postgresql && bsvc start postgresql»"
+}
+post_upgrade() { post_install >/dev/null; }
+pre_remove() { bsvc stop postgresql >/dev/null 2>&1; bsvc disable postgresql >/dev/null 2>&1 || true; }

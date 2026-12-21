@@ -1,0 +1,2 @@
+# Móviles y cámaras con transferencia de archivos (interfaz USB 06/01/01, MTP/PTP): los puede abrir cualquier usuario del escritorio
+ACTION!="remove", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:060101:*", MODE="0660", GROUP="cdrom"

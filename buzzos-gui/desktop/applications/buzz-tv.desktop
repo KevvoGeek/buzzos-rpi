@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=BuzzOS TV
+GenericName=Pantalla de inicio para la tele
+Comment=Mosaicos grandes para usar BuzzOS desde el sofá con el mando o el teclado
+Exec=buzz-tv
+Icon=video-display
+Categories=AudioVideo;
+NoDisplay=true

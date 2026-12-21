@@ -1,0 +1,19 @@
+name = "wget"
+version = "1.25.0"
+description = "Descarga de archivos por HTTP, HTTPS y FTP"
+license = "GPL-3.0"
+depends = ["buzzos-base", "ca-certificates"]
+source = [
+  "https://ftpmirror.gnu.org/wget/wget-1.25.0.tar.gz"
+]
+sha256 = [
+  "766e48423e79359ea31e41db9e5c289675947a7fcf2efdcedb726ac9d0da3784"
+]
+build = '''
+cd wget-1.25.0
+NEW_LINE='#if !defined OPENSSL_NO_SSL3_METHOD && OPENSSL_VERSION_NUMBER < 0x40000000L'
+sed -i "/SSL3/c $NEW_LINE" src/openssl.c
+./configure --prefix=/usr --sysconfdir=/etc --with-ssl=openssl --without-libpsl
+make
+make DESTDIR=$PKG install
+'''

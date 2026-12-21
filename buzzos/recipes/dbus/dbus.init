@@ -1,0 +1,28 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            dbus messagebus
+# Required-Start:      $local_fs
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   Bus de mensajes del sistema (D-Bus)
+### END INIT INFO
+. /lib/lsb/init-functions
+P=/run/dbus/pid
+up() { [ -S /run/dbus/system_bus_socket ] && pgrep -x dbus-daemon -u messagebus >/dev/null; }
+case "$1" in
+  start)
+    log_info_msg "Iniciando el bus del sistema (D-Bus)..."
+    if up; then log_success_msg2; exit 0; fi
+    install -d -m755 -o messagebus -g messagebus /run/dbus; rm -f $P /run/dbus/system_bus_socket; dbus-uuidgen --ensure
+    dbus-daemon --system; for i in $(seq 30); do up && break; sleep 0.1; done; up
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo el bus del sistema (D-Bus)..."
+    up || { log_success_msg2; exit 0; }
+    [ -f $P ] && kill $(cat $P); for i in $(seq 50); do up || break; sleep 0.1; done; ! up && rm -f $P
+    evaluate_retval ;;
+  reload) [ -f $P ] && kill -HUP $(cat $P) ;;
+  restart) $0 stop; $0 start ;;
+  status) if up; then echo "dbus is running"; else echo "dbus is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|reload|restart|status}"; exit 1 ;;
+esac

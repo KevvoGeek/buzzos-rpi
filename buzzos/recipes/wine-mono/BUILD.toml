@@ -1,0 +1,11 @@
+name = "wine-mono"
+version = "11.3.0"
+description = "Programas .NET en Wine"
+license = "MIT"
+depends = ["buzzos-base"]
+source = ["https://dl.winehq.org/wine/wine-mono/11.3.0/wine-mono-11.3.0-x86.msi"]
+sha256 = ["df2dfc1665c2511882e7cabd56eafd0c0a3d94e5a7e86f969277f6c189d418d3"]
+strip = false
+build = '''
+install -Dm644 -t $PKG/usr/share/wine/mono wine-mono-11.3.0-x86.msi
+'''

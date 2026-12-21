@@ -1,0 +1,18 @@
+name = "libdisplay-info"
+version = "0.4.0"
+description = "Lectura de EDID/DisplayID de monitores"
+license = "MIT"
+depends = ["buzzos-base", "hwdata"]
+source = [
+  "https://gitlab.freedesktop.org/emersion/libdisplay-info/-/releases/0.4.0/downloads/libdisplay-info-0.4.0.tar.xz"
+]
+sha256 = [
+  "43b180baa143e2035654759d84e2b2f5ee77d5fe817c423838c7fe59c0d68459"
+]
+build = '''
+cd libdisplay-info-0.4.0
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release 
+ninja
+DESTDIR=$PKG ninja install
+'''

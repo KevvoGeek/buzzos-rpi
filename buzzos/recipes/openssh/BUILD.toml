@@ -1,0 +1,25 @@
+name = "openssh"
+version = "10.6p2"
+release = 2
+description = "Cliente y servidor SSH (ssh, scp, sftp, sshd; el servidor no arranca solo)"
+license = "BSD"
+depends = ["buzzos-base"]
+source = [
+  "https://ftp.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz"
+]
+sha256 = [
+  "9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b"
+]
+backup = ["etc/ssh/sshd_config", "etc/ssh/ssh_config"]
+install = "openssh.install"
+build = '''
+cd openssh-10.6p2
+./configure --prefix=/usr --sysconfdir=/etc/ssh --with-privsep-path=/var/lib/sshd \
+  --with-default-path=/usr/bin --with-superuser-path=/usr/sbin:/usr/bin --with-pid-dir=/run
+make
+make DESTDIR=$PKG install
+install -m755 contrib/ssh-copy-id $PKG/usr/bin
+install -m644 contrib/ssh-copy-id.1 $PKG/usr/share/man/man1
+echo "PermitRootLogin no" >> $PKG/etc/ssh/sshd_config
+install -Dm754 $RECIPE/sshd.init $PKG/etc/rc.d/init.d/sshd
+'''

@@ -1,0 +1,17 @@
+name = "oniguruma"
+version = "6.9.10"
+description = "Expresiones regulares (para jq)"
+license = "BSD-2-Clause"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/kkos/oniguruma/releases/download/v6.9.10/onig-6.9.10.tar.gz"
+]
+sha256 = [
+  "2a5cfc5ae259e4e97f86b68dfffc152cdaffe94e2060b770cb827238d769fc05"
+]
+build = '''
+cd onig-6.9.10
+./configure --prefix=/usr --disable-static
+make
+make DESTDIR=$PKG install
+'''

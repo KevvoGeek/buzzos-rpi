@@ -1,0 +1,16 @@
+name = "mtr"
+version = "0.97"
+description = "Traceroute y ping a la vez, en vivo"
+license = "GPL-2.0"
+depends = ["buzzos-base"]
+source = ["https://www.bitwizard.nl/mtr/files/mtr-0.97.tar.gz"]
+sha256 = ["180208119eaf1d4d7af458965325919b0c34cc602665e1532f6ee2c262befe6f"]
+build = '''
+cd mtr-0.97
+./configure --prefix=/usr --sbindir=/usr/bin --without-gtk
+make
+make DESTDIR=$PKG install
+# sin ser root: solo el ayudante que envía los paquetes es setuid, como en las demás distribuciones
+chown root:root $PKG/usr/bin/mtr-packet; chmod 4755 $PKG/usr/bin/mtr-packet
+install -Dm644 COPYING $PKG/usr/share/licenses/mtr/COPYING
+'''

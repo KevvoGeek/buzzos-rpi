@@ -1,0 +1,18 @@
+name = "foot"
+version = "1.28.0"
+description = "Terminal Wayland rápida y ligera (decoraciones del shell)"
+license = "MIT"
+depends = ["buzzos-base", "fcft", "wayland", "libxkbcommon", "fontconfig", "pixman"]
+source = ["foot-1.28.0.tar.gz::https://codeberg.org/dnkl/foot/archive/1.28.0.tar.gz"]
+sha256 = ["4296be402b5684d049534598e69db92b918f92beac9dab76b585207045f0b037"]
+build = '''
+cd foot
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release -Ddocs=disabled -Dtests=false -Dgrapheme-clustering=disabled -Dutmp-backend=none -Dterminfo=disabled
+ninja
+DESTDIR=$PKG ninja install
+# en el lanzador basta con «foot»
+# configuración de BuzzOS: colores del tema y barra de título del shell
+install -Dm644 $RECIPE/foot.ini $PKG/etc/xdg/foot/foot.ini
+rm -f $PKG/usr/share/applications/footclient.desktop $PKG/usr/share/applications/foot-server.desktop
+'''

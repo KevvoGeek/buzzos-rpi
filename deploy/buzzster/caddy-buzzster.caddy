@@ -1,0 +1,19 @@
+# Añadido por install.sh de buzzster-deploy. Se reescribe al volver a ejecutarlo.
+# Caddy pide y renueva solo los certificados HTTPS.
+
+# @CUENTA@ → buzzster-server (127.0.0.1:8090)
+@SCHEME@@CUENTA@ {
+	# sin registro de accesos: diría qué equipo usa cada cuenta y cuándo
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 10MB
+	}
+	# trozos de archivo, avisos y Buzz Connect pasan tal cual, sin acumularse aquí; los websockets van solos
+	reverse_proxy 127.0.0.1:8090 {
+		header_up X-Real-IP {remote_host}
+		flush_interval -1
+	}
+}

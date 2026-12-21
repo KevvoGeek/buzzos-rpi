@@ -1,0 +1,8 @@
+[package]
+name = "bcec"
+description = "HDMI-CEC de BuzzOS TV: manejar la Raspberry Pi con el mando de la tele y encenderla o apagarla con ella"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

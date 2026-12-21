@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Calendario
+Comment=Calendario con avisos
+Exec=buzz-calendar
+Icon=calendar
+Categories=Office;Calendar;
+Keywords=agenda;evento;cita;fecha;

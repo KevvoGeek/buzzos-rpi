@@ -1,0 +1,20 @@
+name = "nspr"
+version = "4.41"
+description = "Capa de portabilidad de Mozilla"
+license = "MPL-2.0"
+depends = ["buzzos-base"]
+source = [
+  "https://archive.mozilla.org/pub/nspr/releases/v4.41/src/nspr-4.41.tar.gz"
+]
+sha256 = [
+  "c562b8ddfe93704b7dc077be013f01448fdc6c124b1821c0f10471a71cb2e9e6"
+]
+build = '''
+cd nspr-4.41
+cd nspr
+sed -i '/^RELEASE/s|^|#|' pr/src/misc/Makefile.in
+sed -i 's|$(LIBRARY) ||' config/rules.mk
+./configure --prefix=/usr --with-mozilla --with-pthreads --enable-64bit
+make
+make DESTDIR=$PKG install
+'''

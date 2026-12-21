@@ -1,0 +1,17 @@
+name = "libfilezilla"
+version = "0.59.0"
+description = "Biblioteca base de FileZilla"
+license = "GPL-2.0"
+depends = ["buzzos-base", "nettle", "gnutls"]
+source = [
+  "https://deb.debian.org/debian/pool/main/libf/libfilezilla/libfilezilla_0.59.0.orig.tar.xz"
+]
+sha256 = [
+  "90ba8583fc6df8ab7dfc06905e6c12a8e9864190f75aa94c25d1da89145bfda9"
+]
+build = '''
+cd libfilezilla-0.59.0
+./configure --prefix=/usr --disable-static
+make
+make DESTDIR=$PKG install
+'''

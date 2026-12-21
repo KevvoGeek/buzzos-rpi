@@ -1,0 +1,17 @@
+name = "libXrender"
+version = "0.9.13"
+description = "Extensión XRender (cliente)"
+license = "MIT"
+depends = ["buzzos-base", "libX11"]
+source = [
+  "https://www.x.org/pub/individual/lib/libXrender-0.9.13.tar.xz"
+]
+sha256 = [
+  "3fe88c609df6782e1e7af2e4de36b2563d70cd70ff7dcb1cda561ad64912bb64"
+]
+build = '''
+cd libXrender-0.9.13
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static 
+make
+make DESTDIR=$PKG install
+'''

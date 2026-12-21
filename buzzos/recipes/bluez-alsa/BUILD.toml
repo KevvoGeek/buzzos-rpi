@@ -1,0 +1,18 @@
+name = "bluez-alsa"
+version = "5.0.0"
+description = "Auriculares y altavoces Bluetooth"
+license = "MIT"
+depends = ["buzzos-base", "bluez", "sbc", "alsa-lib", "glib2", "dbus", "opus"]
+source = ["https://github.com/arkq/bluez-alsa/archive/refs/tags/v5.0.0.tar.gz"]
+sha256 = ["e1249cbebd24925c977814f62adab71f2ebd771e28e6a4ac58bb1ac97ce3beb5"]
+install = "bluez-alsa.install"
+build = '''
+cd bluez-alsa-5.0.0
+autoreconf -fi
+./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-static --enable-faststream --with-alsaplugindir=/usr/lib/alsa-lib --with-bluealsaduser=root
+make
+make DESTDIR=$PKG install
+find $PKG -name '*.la' -delete
+install -Dm755 $RECIPE/bluealsa.init $PKG/etc/rc.d/init.d/bluealsa
+install -Dm644 LICENSE $PKG/usr/share/licenses/bluez-alsa/LICENSE
+'''

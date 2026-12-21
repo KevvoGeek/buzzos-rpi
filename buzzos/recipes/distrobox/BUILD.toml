@@ -1,0 +1,12 @@
+name = "distrobox"
+version = "1.8.2.6"
+description = "Usa cualquier distribución (Debian, Fedora, Arch…) dentro de BuzzOS con podman"
+license = "GPL-3.0-only"
+depends = ["buzzos-base", "podman"]
+source = ["distrobox-1.8.2.6.tar.gz::https://github.com/89luca89/distrobox/archive/refs/tags/1.8.2.6.tar.gz"]
+sha256 = ["693c85f44720f9c2be8691141eaa1dc2773ee37e63ae02fff8b838dcf54c413e"]
+build = '''
+cd distrobox-1.8.2.6
+./install --prefix $PKG/usr
+install -Dm644 COPYING.md $PKG/usr/share/licenses/distrobox/COPYING.md
+'''

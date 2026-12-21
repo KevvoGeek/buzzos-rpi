@@ -1,0 +1,14 @@
+_vivo() { [ "$(stat -Lc %d:%i /)" = "$(stat -Lc %d:%i /proc/1/root/ 2>/dev/null)" ]; }
+post_install() {
+  bsvc enable ipp-usb -p 61 >/dev/null 2>&1 || true
+  _vivo && bsvc start ipp-usb >/dev/null 2>&1 || true
+  true
+}
+post_upgrade() {
+  _vivo && bsvc restart ipp-usb >/dev/null 2>&1 || true
+  true
+}
+pre_remove() {
+  _vivo && bsvc stop ipp-usb >/dev/null 2>&1; bsvc disable ipp-usb >/dev/null 2>&1 || true
+  true
+}

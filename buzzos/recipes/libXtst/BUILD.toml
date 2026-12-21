@@ -1,0 +1,14 @@
+name = "libXtst"
+version = "1.2.6"
+description = "Extensión XTEST (cliente)"
+license = "MIT"
+depends = ["buzzos-base", "libXi", "libXext"]
+makedepends = ["xorgproto", "xtrans"]
+source = ["https://www.x.org/archive/individual/lib/libXtst-1.2.6.tar.xz"]
+sha256 = ["f94f0b37c07d80d877f3eda2c2405cc7e62aa9842f6310354aa349e3d66a4fe5"]
+build = '''
+cd libXtst-1.2.6
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+make
+make DESTDIR=$PKG install
+'''

@@ -1,0 +1,13 @@
+name = "libgpg-error"
+version = "1.62"
+description = "Códigos de error de GnuPG"
+license = "LGPL-2.1"
+depends = ["buzzos-base"]
+source = ["https://gnupg.org/ftp/gcrypt/gpgrt/libgpg-error-1.62.tar.bz2"]
+sha256 = ["d83366a8b18ed79fcd8225bf5711bf7091edde40728b6a490b8ad0a7c012efd7"]
+build = '''
+cd libgpg-error-1.62
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+make
+make DESTDIR=$PKG install
+'''

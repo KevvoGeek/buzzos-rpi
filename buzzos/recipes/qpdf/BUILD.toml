@@ -1,0 +1,14 @@
+name = "qpdf"
+version = "12.4.3"
+description = "Transformar archivos PDF"
+license = "Apache-2.0"
+depends = ["buzzos-base", "openssl", "libjpeg-turbo"]
+source = ["https://github.com/qpdf/qpdf/releases/download/v12.4.3/qpdf-12.4.3.tar.gz"]
+sha256 = ["c65364f01a47bdbbe3347288fcb47974138192b780827ef815fc677429733563"]
+build = '''
+cd qpdf-12.4.3
+cmake -B b -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_STATIC_LIBS=OFF -DBUILD_DOC=OFF -DREQUIRE_CRYPTO_OPENSSL=ON
+cmake --build b -j$(nproc) --target libqpdf qpdf zlib-flate fix-qdf
+DESTDIR=$PKG cmake --install b
+install -d $PKG/usr/share/licenses/qpdf; cp LICENSE.txt NOTICE.md $PKG/usr/share/licenses/qpdf/
+'''

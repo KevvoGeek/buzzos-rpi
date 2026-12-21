@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Conexión a Escritorio remoto
+Comment=Controla equipos con Windows o BuzzOS a distancia (RDP)
+Exec=buzz-rdp %f
+Icon=preferences-desktop-remote-desktop
+Categories=Network;RemoteAccess;
+Keywords=rdp;remoto;escritorio;windows;mstsc;
+MimeType=application/x-rdp;

@@ -1,0 +1,22 @@
+name = "dbus"
+version = "1.16.6"
+release = 2
+description = "Bus de mensajes entre aplicaciones"
+license = "AFL-2.1 OR GPL-2.0"
+depends = ["buzzos-base"]
+install = "dbus.install"
+source = [
+  "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz"
+]
+sha256 = [
+  "b22886548ec21a2a8347b47f32f0b97ec911c4cac86c421dc1e9ac52ed4d354a"
+]
+build = '''
+cd dbus-1.16.6
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release --wrap-mode=nofallback --sysconfdir=/etc --localstatedir=/var -D systemd=disabled -D x11_autolaunch=disabled -D doxygen_docs=disabled -D xml_docs=disabled -D modular_tests=disabled
+ninja
+DESTDIR=$PKG ninja install
+rm -rf $PKG/var $PKG/run
+install -Dm755 $RECIPE/dbus.init $PKG/etc/rc.d/init.d/dbus
+'''

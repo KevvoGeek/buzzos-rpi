@@ -1,0 +1,14 @@
+name = "ethtool"
+version = "7.2"
+description = "Ajustes y estado de la tarjeta de red"
+license = "GPL-2.0"
+depends = ["buzzos-base", "libmnl"]
+source = ["https://www.kernel.org/pub/software/network/ethtool/ethtool-7.2.tar.xz"]
+sha256 = ["44256ddf4631ed08d816b7b8725f4b2e0f05e96b8c7ca64ee5c81449da2b6507"]
+build = '''
+cd ethtool-7.2
+./configure --prefix=/usr
+make
+make DESTDIR=$PKG install
+install -Dm644 COPYING $PKG/usr/share/licenses/ethtool/COPYING
+'''

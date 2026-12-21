@@ -1,0 +1,14 @@
+name = "libXi"
+version = "1.8.4"
+description = "Extensión XInput (cliente)"
+license = "MIT"
+depends = ["buzzos-base", "libXext", "libXfixes"]
+makedepends = ["xorgproto", "xtrans"]
+source = ["https://www.x.org/archive/individual/lib/libXi-1.8.4.tar.xz"]
+sha256 = ["ddd6057b89a91903bc2f884d55c8467440906945e482c36547260dff28661afc"]
+build = '''
+cd libXi-1.8.4
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static
+make
+make DESTDIR=$PKG install
+'''

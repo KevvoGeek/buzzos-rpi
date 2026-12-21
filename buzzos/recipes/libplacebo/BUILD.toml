@@ -1,0 +1,22 @@
+name = "libplacebo"
+version = "7.387.0"
+release = 2
+description = "Renderizado de vídeo en GPU (para mpv)"
+license = "LGPL-2.1"
+depends = ["buzzos-base", "mesa"]
+makedepends = ["python-glad2"]
+source = [
+  "https://github.com/haasn/libplacebo/archive/v7.387.0/libplacebo-7.387.0.tar.gz"
+]
+sha256 = [
+  "f9e62d3774a9c4cfd198ec3abaa88294aaade2e31c04d5ab02bcf4abc98b1df5"
+]
+build = '''
+cd libplacebo-7.387.0
+# sin Vulkan: los stubs pl_vulkan_* incluyen <vulkan/vulkan.h>, que no tenemos; nadie los usa
+sed -i '/stubs\.c/d' src/vulkan/meson.build
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release --wrap-mode=nofallback -D vulkan=disabled -D opengl=enabled -D glslang=disabled -D shaderc=disabled -D lcms=disabled -D dovi=disabled -D libdovi=disabled -D unwind=disabled -D xxhash=disabled -D demos=false -D tests=false
+ninja
+DESTDIR=$PKG ninja install
+'''

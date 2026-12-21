@@ -1,0 +1,21 @@
+name = "bluez"
+version = "5.88"
+release = 3
+description = "Bluetooth"
+license = "GPL-2.0-or-later AND LGPL-2.1-or-later"
+depends = ["buzzos-base", "dbus", "glib2"]
+source = ["https://www.kernel.org/pub/linux/bluetooth/bluez-5.88.tar.xz"]
+sha256 = ["6952c39eb5f8b0ee712cc50ab3bcff03be17c410dd97ca640f4849d9a1653ba3"]
+backup = ["etc/bluetooth/main.conf", "etc/bluetooth/input.conf"]
+install = "bluez.install"
+build = '''
+cd bluez-5.88
+./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-static --enable-library --disable-systemd --disable-manpages --disable-obex --disable-mesh --disable-midi --disable-cups --disable-udev
+make
+make DESTDIR=$PKG install
+find $PKG -name '*.la' -delete
+install -Dm755 $RECIPE/bluetooth.init $PKG/etc/rc.d/init.d/bluetooth
+install -Dm644 $RECIPE/main.conf $PKG/etc/bluetooth/main.conf
+install -Dm644 profiles/input/input.conf $PKG/etc/bluetooth/input.conf
+install -d $PKG/usr/share/licenses/bluez; cp COPYING COPYING.LIB $PKG/usr/share/licenses/bluez/
+'''

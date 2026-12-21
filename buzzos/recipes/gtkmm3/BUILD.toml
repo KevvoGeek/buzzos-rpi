@@ -1,0 +1,18 @@
+name = "gtkmm3"
+version = "3.24.11"
+description = "GTK 3 para C++"
+license = "LGPL-2.1"
+depends = ["buzzos-base", "gtk3", "atkmm", "pangomm", "cairomm"]
+source = [
+  "https://download.gnome.org/sources/gtkmm/3.24/gtkmm-3.24.11.tar.xz"
+]
+sha256 = [
+  "19e383c82d5dd89db275e00b82864e90414d4c3fb3d100b2f996bcc2338a4cc7"
+]
+build = '''
+cd gtkmm-3.24.11
+mkdir bpm-build && cd bpm-build
+meson setup .. --prefix=/usr --libdir=lib --buildtype=release --wrap-mode=nofallback -D build-demos=false -D build-tests=false -D build-documentation=false -D build-x11-api=false
+ninja
+DESTDIR=$PKG ninja install
+'''

@@ -1,0 +1,13 @@
+name = "wireguard-tools"
+version = "1.0.20260223"
+description = "Redes privadas WireGuard: wg y wg-quick"
+license = "GPL-2.0"
+depends = ["buzzos-base", "nftables"]
+source = ["https://git.zx2c4.com/wireguard-tools/snapshot/wireguard-tools-1.0.20260223.tar.xz"]
+sha256 = ["af459827b80bfd31b83b08077f4b5843acb7d18ad9a33a2ef532d3090f291fbf"]
+build = '''
+cd wireguard-tools-1.0.20260223
+make -C src WITH_WGQUICK=yes WITH_SYSTEMDUNITS=no WITH_BASHCOMPLETION=no
+make -C src DESTDIR=$PKG WITH_WGQUICK=yes WITH_SYSTEMDUNITS=no WITH_BASHCOMPLETION=no install
+install -Dm644 COPYING $PKG/usr/share/licenses/wireguard-tools/COPYING
+'''

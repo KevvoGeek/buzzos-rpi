@@ -1,0 +1,14 @@
+name = "conmon"
+version = "2.2.1"
+release = 2
+description = "Monitor de contenedores (lo usa podman)"
+license = "Apache-2.0"
+depends = ["buzzos-base", "libseccomp", "glib2"]
+source = ["conmon-2.2.1.tar.gz::https://github.com/containers/conmon/archive/refs/tags/v2.2.1.tar.gz"]
+sha256 = ["814fb5979a3a4b8576b1f901e606b482bebb41cb7e57926e6d5765ee786b96d3"]
+build = '''
+cd conmon-2.2.1
+make bin/conmon GIT_COMMIT=v2.2.1 DISABLE_SYSTEMD=1
+install -Dm755 bin/conmon $PKG/usr/libexec/podman/conmon
+install -Dm644 LICENSE $PKG/usr/share/licenses/conmon/LICENSE
+'''

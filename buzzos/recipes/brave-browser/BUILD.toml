@@ -1,0 +1,29 @@
+name = "brave-browser"
+version = "1.101.67"
+release = 2
+description = "Navegador web Brave (binario oficial)"
+license = "MPL-2.0"
+depends = ["buzzos-base", "gtk3", "nss", "alsa-lib", "mesa", "libcups", "libXrandr", "libXcomposite", "libXdamage", "liberation-fonts", "ca-certificates", "curl"]
+source = [
+  "https://github.com/brave/brave-browser/releases/download/v1.101.67/brave-browser_1.101.67_amd64.deb"
+]
+sha256 = [
+  "2c065f91a147dd2aedda38e45e29d485a11bbf1f50f41e64407b4f4075496a36"
+]
+strip = false
+build = '''
+mkdir deb && cd deb
+ar x $SRC/brave-browser_1.101.67_amd64.deb
+tar -xpf data.tar.* -C $PKG
+# se actualiza con bpm, no con el cron de Brave
+rm -rf $PKG/etc $PKG/usr/share/gnome-control-center $PKG/opt/brave.com/brave/cron $PKG/opt/brave.com/brave/apparmor.d
+# aislamiento de procesos: el kernel no tiene espacios de nombres de usuario y Brave usa este ayudante setuid
+chown root:root $PKG/opt/brave.com/brave/chrome-sandbox && chmod 4755 $PKG/opt/brave.com/brave/chrome-sandbox
+rm -f $PKG/usr/bin/brave-browser-stable
+install -Dm755 $RECIPE/brave-browser.sh $PKG/usr/bin/brave-browser-stable
+ln -s brave-browser-stable $PKG/usr/bin/brave-browser
+for s in 16 24 32 48 64 128 256; do
+  install -Dm644 $PKG/opt/brave.com/brave/product_logo_$s.png $PKG/usr/share/icons/hicolor/${s}x$s/apps/brave-browser.png
+done
+install -Dm644 $PKG/opt/brave.com/brave/LICENSE $PKG/usr/share/licenses/brave-browser/LICENSE
+'''

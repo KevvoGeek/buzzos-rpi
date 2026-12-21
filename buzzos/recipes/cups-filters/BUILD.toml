@@ -1,0 +1,16 @@
+name = "cups-filters"
+version = "2.0.1"
+description = "Filtros de impresión para CUPS"
+license = "Apache-2.0"
+depends = ["buzzos-base", "libppd", "libcupsfilters"]
+source = ["https://github.com/OpenPrinting/cups-filters/releases/download/2.0.1/cups-filters-2.0.1.tar.xz"]
+sha256 = ["39e71de3ce06762b342749f1dc7cba6817738f7bf4d322c1bb9ab10b8569ab80"]
+build = '''
+cd cups-filters-2.0.1
+./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-static --disable-mutool --disable-foomatic
+make
+make DESTDIR=$PKG install
+find $PKG -name "*.la" -delete
+rm -rf $PKG/usr/share/doc $PKG/etc/init.d $PKG/etc/rc.d
+install -d $PKG/usr/share/licenses/cups-filters; cp LICENSE NOTICE $PKG/usr/share/licenses/cups-filters/
+'''

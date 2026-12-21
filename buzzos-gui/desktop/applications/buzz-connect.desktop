@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Buzz Connect
+GenericName=Usar otro equipo
+Comment=Usa otro de tus equipos desde aquí, aunque esté en otra red
+Exec=buzz-drop --connect
+Icon=krdc
+Categories=Network;RemoteAccess;
+Keywords=remoto;escritorio;conectar;ayuda;

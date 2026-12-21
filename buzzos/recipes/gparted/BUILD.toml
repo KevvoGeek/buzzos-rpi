@@ -1,0 +1,23 @@
+name = "gparted"
+version = "1.8.1"
+release = 3
+description = "Editor gráfico de particiones"
+license = "GPL-2.0"
+depends = ["buzzos-base", "gtkmm3", "parted", "dosfstools", "sudo", "foot"]
+source = [
+  "https://downloads.sourceforge.net/gparted/gparted-1.8.1.tar.gz"
+]
+sha256 = [
+  "67388ac405f9fe92a40636cb03b0e1e0bb6403ad89ccc174b2ff190ef6f32349"
+]
+install = "gparted.install"
+build = '''
+cd gparted-1.8.1
+./configure --prefix=/usr --sbindir=/usr/sbin --libexecdir=/usr/libexec --disable-doc --enable-online-resize
+make
+make DESTDIR=$PKG install
+mkdir -p $PKG/usr/sbin; mv $PKG/usr/bin/gparted $PKG/usr/sbin/gparted-root
+install -Dm755 $RECIPE/gparted.sh $PKG/usr/bin/gparted
+rm -rf $PKG/usr/share/polkit-1
+sed -i 's|^Exec=.*|Exec=/usr/bin/gparted %f|' $PKG/usr/share/applications/gparted.desktop
+'''

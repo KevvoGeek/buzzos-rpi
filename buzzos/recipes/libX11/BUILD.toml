@@ -1,0 +1,17 @@
+name = "libX11"
+version = "1.8.14"
+description = "Biblioteca cliente de X11"
+license = "MIT"
+depends = ["buzzos-base", "libxcb"]
+source = [
+  "https://www.x.org/pub/individual/lib/libX11-1.8.14.tar.xz"
+]
+sha256 = [
+  "bbc78c46217174655c2b32b138ad119f3ac15f50808b4d0b3a2677a4b1afc950"
+]
+build = '''
+cd libX11-1.8.14
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-static 
+make
+make DESTDIR=$PKG install
+'''

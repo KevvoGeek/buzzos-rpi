@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>BuzzOS</title>
+  <defs>
+    <linearGradient id="g0" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a8e1ff"/>
+      <stop offset="1" stop-color="#5ea7e1"/>
+    </linearGradient>
+    <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#79d1ff"/>
+      <stop offset="1" stop-color="#359ae1"/>
+    </linearGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6aadcf"/>
+      <stop offset="1" stop-color="#297bb7"/>
+    </linearGradient>
+  </defs>
+  <polygon points="125.41,112.58 66.94,146.34 8.47,112.58 8.47,45.06 66.94,11.30 125.41,45.06" fill="url(#g0)"/>
+  <polygon points="247.53,112.58 189.06,146.34 130.59,112.58 130.59,45.06 189.06,11.30 247.53,45.06" fill="url(#g1)"/>
+  <polygon points="186.47,217.86 128.00,251.62 69.53,217.86 69.53,150.34 128.00,116.58 186.47,150.34" fill="url(#g2)"/>
+</svg>

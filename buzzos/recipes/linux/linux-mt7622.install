@@ -1,0 +1,20 @@
+# Scripts de bpm del kernel de la Banana Pi BPI-R64. Se conserva el que está en marcha como Image-anterior.gz (con sus módulos):
+# el cargador lo usa si se enciende la placa con el botón de reinicio pulsado, o si falta el nuevo (ver boot.scr)
+_mine() { sed -n 's#^usr/lib/modules/\([^/]*\)/modules.dep$#\1#p' /var/lib/bpm/local/linux-mt7622/files 2>/dev/null | head -1; }
+pre_upgrade() {
+  [ -f /etc/buzzos-r64 ] || return 0           # construyendo la imagen: no hay nada que conservar
+  local k; k=$(uname -r)
+  [ -f /boot/Image.gz ] && [ -d "/usr/lib/modules/$k" ] || return 0
+  cp -f /boot/Image.gz /boot/Image-anterior.gz; cp -f /boot/mt7622-bananapi-bpi-r64.dtb /boot/mt7622-bananapi-bpi-r64-anterior.dtb
+  rm -rf /usr/lib/modules/.anterior; cp -al "/usr/lib/modules/$k" /usr/lib/modules/.anterior && echo "$k" > /usr/lib/modules/.anterior/.version
+}
+post_upgrade() {
+  [ -f /etc/buzzos-r64 ] || return 0
+  local new k d; new=$(_mine); k=$(cat /usr/lib/modules/.anterior/.version 2>/dev/null)
+  if [ -n "$k" ] && [ "$k" != "$new" ] && [ ! -f "/usr/lib/modules/$k/modules.dep" ]; then
+    rm -rf "/usr/lib/modules/$k"; mv /usr/lib/modules/.anterior "/usr/lib/modules/$k"; rm -f "/usr/lib/modules/$k/.version"
+  fi
+  rm -rf /usr/lib/modules/.anterior
+  for d in /usr/lib/modules/*; do d=${d##*/}; [ "$d" = "$new" ] || [ "$d" = "$k" ] || rm -rf "/usr/lib/modules/${d:?}"; done
+  echo ":: kernel $new instalado; se usará al reiniciar. El anterior ($k) queda de reserva: se arranca con el botón de reinicio pulsado al encender"
+}

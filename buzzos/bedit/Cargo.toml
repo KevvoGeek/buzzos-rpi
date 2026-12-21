@@ -1,0 +1,9 @@
+[package]
+name = "bedit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+crossterm = "0.28"
+libc = "0.2"

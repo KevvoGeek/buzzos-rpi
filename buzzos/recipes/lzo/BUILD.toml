@@ -1,0 +1,16 @@
+name = "lzo"
+version = "2.10"
+description = "Biblioteca de compresión LZO (la usa btrfs)"
+license = "GPL-2.0-or-later"
+depends = ["buzzos-base"]
+source = ["https://www.oberhumer.com/opensource/lzo/download/lzo-2.10.tar.gz"]
+sha256 = ["c0f892943208266f9b6543b3ae308fab6284c5c90e627931446fb49b4221a072"]
+build = '''
+cd lzo-2.10
+./configure --prefix=/usr --libdir=/usr/lib --enable-shared --disable-static
+make
+make DESTDIR=$PKG install
+rm -rf $PKG/usr/share/doc
+find $PKG -name '*.la' -delete
+install -Dm644 COPYING $PKG/usr/share/licenses/lzo/COPYING
+'''

@@ -1,0 +1,13 @@
+name = "lm-sensors"
+version = "3.6.2"
+description = "Temperaturas, ventiladores y voltajes del equipo (sensors)"
+license = "GPL-2.0-or-later AND LGPL-2.1-or-later"
+depends = ["buzzos-base"]
+source = ["https://github.com/lm-sensors/lm-sensors/archive/refs/tags/V3-6-2.tar.gz"]
+sha256 = ["c6a0587e565778a40d88891928bf8943f27d353f382d5b745a997d635978a8f0"]
+build = '''
+cd lm-sensors-3-6-2
+make PREFIX=/usr LIBDIR=/usr/lib MANDIR=/usr/share/man BUILD_STATIC_LIB=0 PROG_EXTRA=
+make PREFIX=/usr LIBDIR=/usr/lib MANDIR=/usr/share/man BUILD_STATIC_LIB=0 PROG_EXTRA= DESTDIR=$PKG install
+install -Dm644 COPYING $PKG/usr/share/licenses/lm-sensors/COPYING
+'''

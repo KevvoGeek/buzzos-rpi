@@ -1,0 +1,25 @@
+name = "unbound"
+version = "1.26.3"
+description = "DNS propio del equipo: resuelve, guarda en caché y comprueba DNSSEC"
+license = "BSD-3-Clause"
+depends = ["buzzos-base", "openssl"]
+source = ["https://nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz"]
+sha256 = ["9a5d920d9bfbfda561a9e14fad286f3d76906d037c5a152c75c895539da5df04"]
+backup = ["etc/unbound/unbound.conf"]
+install = "unbound.install"
+build = '''
+cd unbound-1.26.3
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --sbindir=/usr/sbin --libdir=/usr/lib --disable-static --with-username=unbound --with-pidfile=/run/unbound.pid --with-rootkey-file=/var/lib/unbound/root.key --with-chroot-dir= --with-run-dir=/var/lib/unbound --with-pthreads --without-pythonmodule --without-pyunbound
+make
+make DESTDIR=$PKG install
+rm -f $PKG/usr/lib/*.la
+install -Dm644 $RECIPE/unbound.conf $PKG/etc/unbound/unbound.conf
+install -d $PKG/etc/unbound/conf.d
+install -Dm755 $RECIPE/unbound.init $PKG/etc/rc.d/init.d/unbound
+install -Dm644 $RECIPE/15-unbound $PKG/usr/lib/dhcpcd/dhcpcd-hooks/15-unbound
+# claves de la raíz que trae el propio unbound: con ellas valida desde el primer arranque; después las renueva solo (RFC 5011)
+install -d $PKG/usr/share/unbound
+./unbound-anchor -l | grep -E '^\. IN DS ' > $PKG/usr/share/unbound/root.key
+grep -q '20326' $PKG/usr/share/unbound/root.key
+install -Dm644 LICENSE $PKG/usr/share/licenses/unbound/LICENSE
+'''

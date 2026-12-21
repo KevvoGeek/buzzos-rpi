@@ -1,0 +1,16 @@
+name = "postgresql"
+version = "18.7"
+description = "Base de datos PostgreSQL; no arranca sola"
+license = "PostgreSQL"
+depends = ["buzzos-base", "openssl", "libxml2"]
+source = ["https://ftp.postgresql.org/pub/source/v18.7/postgresql-18.7.tar.bz2"]
+sha256 = ["441dfae4280cae3e0425e5f876f80559fb0731c140f1aae22b3e5a54d0411bfd"]
+install = "postgresql.install"
+build = '''
+cd postgresql-18.7
+./configure --prefix=/usr --datadir=/usr/share/postgresql --docdir=/usr/share/doc/postgresql --with-openssl --with-libxml --with-zstd --with-lz4 --without-icu
+make world-bin
+make DESTDIR=$PKG install-world-bin
+install -Dm754 $RECIPE/postgresql.init $PKG/etc/rc.d/init.d/postgresql
+install -Dm644 COPYRIGHT $PKG/usr/share/licenses/postgresql/COPYRIGHT
+'''

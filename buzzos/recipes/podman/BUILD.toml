@@ -1,0 +1,23 @@
+name = "podman"
+version = "6.2.1"
+release = 2
+description = "Contenedores sin demonio y sin root, compatibles con Docker (podman)"
+license = "Apache-2.0"
+depends = ["buzzos-base", "crun", "conmon", "passt", "netavark", "aardvark-dns", "catatonit", "libseccomp"]
+makedepends = ["go"]
+backup = ["etc/containers/registries.conf", "etc/containers/policy.json", "etc/containers/storage.conf", "etc/containers/containers.conf"]
+install = "podman.install"
+source = ["podman-6.2.1.tar.gz::https://github.com/podman-container-tools/podman/archive/refs/tags/v6.2.1.tar.gz"]
+sha256 = ["10a56f6a36c4f7ea19956d7298615a6ff1f46978fc36d31dfe31be14899d10fb"]
+build = '''
+cd podman-6.2.1
+export GOTOOLCHAIN=local GOFLAGS=-mod=vendor GOPATH=/tmp/go-podman CGO_ENABLED=1
+T="grpcnotrace seccomp exclude_graphdriver_btrfs containers_image_openpgp libsqlite3"
+make bin/podman bin/rootlessport bin/quadlet BUILDTAGS="$T" GIT_COMMIT=v6.2.1
+make install.bin PREFIX=/usr ETCDIR=/etc DESTDIR=$PKG BUILDTAGS="$T"
+rm -rf $PKG/usr/lib/systemd $PKG/usr/lib/tmpfiles.d
+install -d $PKG/etc/containers
+install -m644 $RECIPE/registries.conf $RECIPE/policy.json $RECIPE/storage.conf $RECIPE/containers.conf $PKG/etc/containers/
+install -Dm644 completions/bash/podman $PKG/usr/share/bash-completion/completions/podman 2>/dev/null || true
+install -Dm644 LICENSE $PKG/usr/share/licenses/podman/LICENSE
+'''

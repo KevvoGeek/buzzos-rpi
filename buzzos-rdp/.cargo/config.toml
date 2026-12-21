@@ -1,0 +1,8 @@
+[env]
+PKG_CONFIG_PATH = "/root/lfs/buzzos-rdp/alsa"
+[build]
+target = "x86_64-unknown-linux-gnu"
+target-dir = "/root/lfs/buzzos-rdp/target"
+[target.x86_64-unknown-linux-gnu]
+# libasound es de BuzzOS (glibc más nueva que la del anfitrión)
+rustflags = ["-C", "link-arg=-Wl,--allow-shlib-undefined"]

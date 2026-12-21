@@ -1,0 +1,14 @@
+name = "libtraceevent"
+version = "1.9.1"
+description = "Biblioteca para leer eventos de trazas del kernel"
+license = "LGPL-2.1-only"
+depends = ["buzzos-base"]
+source = ["libtraceevent-1.9.1.tar.gz::https://git.kernel.org/pub/scm/libs/libtrace/libtraceevent.git/snapshot/libtraceevent-1.9.1.tar.gz"]
+sha256 = ["3bc19dd940914260ba591b5276723bf84bb43f82c7c3d4267622bee4d016ea55"]
+build = '''
+cd libtraceevent-1.9.1
+meson setup build --prefix=/usr --libdir=lib --buildtype=release -Ddoc=false
+ninja -C build
+DESTDIR=$PKG ninja -C build install
+install -Dm644 LICENSES/LGPL-2.1 $PKG/usr/share/licenses/libtraceevent/LGPL-2.1
+'''

@@ -1,0 +1,8 @@
+post_install() {
+  [ ! -f /usr/share/nvidia-cuda/nv-kernel.o_binary ] || /usr/lib/nvdriver/firmware.sh || true
+  depmod -a 7.3.8-buzzos5 2>/dev/null || true
+  bsvc enable nvdriver >/dev/null 2>&1 || true
+  echo "nvdriver: la tarjeta NVIDIA se activará al reiniciar (o ya mismo con «bsvc start nvdriver»). Comprueba con «nvidia-smi»"
+}
+post_upgrade() { post_install; }
+pre_remove() { bsvc stop nvdriver >/dev/null 2>&1; bsvc disable nvdriver >/dev/null 2>&1; rm -rf /usr/lib/firmware/nvidia-rs /var/lib/nvdriver; true; }

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Programas de Windows
+GenericName=Wine
+Comment=Abre e instala programas de Windows
+Exec=buzz-wine %f
+Icon=wine
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;application/x-ms-shortcut;

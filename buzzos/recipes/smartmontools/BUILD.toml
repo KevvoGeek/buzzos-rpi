@@ -1,0 +1,15 @@
+name = "smartmontools"
+version = "7.5"
+description = "Salud de los discos duros y SSD (smartctl, smartd)"
+license = "GPL-2.0-or-later"
+depends = ["buzzos-base"]
+source = ["https://downloads.sourceforge.net/project/smartmontools/smartmontools/7.5/smartmontools-7.5.tar.gz"]
+sha256 = ["690b83ca331378da9ea0d9d61008c4b22dde391387b9bbad7f29387f2595f76e"]
+build = '''
+cd smartmontools-7.5
+./configure --prefix=/usr --sysconfdir=/etc --with-initscriptdir=no --without-systemdsystemunitdir --with-drivedbdir=/usr/share/smartmontools --without-update-smart-drivedb
+make
+make DESTDIR=$PKG install
+rm -rf $PKG/usr/share/doc
+install -Dm644 COPYING $PKG/usr/share/licenses/smartmontools/COPYING
+'''

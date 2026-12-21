@@ -1,0 +1,16 @@
+name = "python-mako"
+version = "1.4.3"
+description = "Plantillas Mako para Python"
+license = "MIT"
+depends = ["buzzos-base"]
+source = [
+  "https://files.pythonhosted.org/packages/source/M/Mako/mako-1.4.3.tar.gz"
+]
+sha256 = [
+  "cd6537fe88d5fec315c55c2f8529bc4ce7a9a352ad7db3eeaa6a66e2dd4ec37a"
+]
+build = '''
+cd mako-1.4.3
+pip3 wheel -w dist --no-build-isolation --no-deps --no-cache-dir $PWD
+pip3 install --root=$PKG --no-index --find-links dist --no-deps --no-user Mako
+'''

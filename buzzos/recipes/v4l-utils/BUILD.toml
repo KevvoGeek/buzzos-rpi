@@ -1,0 +1,20 @@
+name = "v4l-utils"
+version = "1.32.0"
+description = "Herramientas y bibliotecas de vídeo y TDT de Linux (dvbv5-scan, dvbv5-zap, v4l2-ctl, ir-keytable)"
+license = "GPL-2.0-or-later, LGPL-2.1-or-later"
+depends = ["buzzos-base"]
+source = [
+  "https://linuxtv.org/downloads/v4l-utils/v4l-utils-1.32.0.tar.xz"
+]
+sha256 = [
+  "6828828a17775526eb93fb258a9294d1d1073d633c344dd71ecd4e7a1ffb7dfc"
+]
+build = '''
+cd v4l-utils-1.32.0
+mkdir build && cd build
+meson setup .. --prefix=/usr --sysconfdir=/etc --buildtype=release -D qv4l2=disabled -D qvidcap=disabled -D bpf=disabled -D v4l2-tracer=disabled -D doxygen-doc=disabled -D gconv=disabled -D libdvbv5=enabled -D jpeg=disabled
+ninja
+DESTDIR=$PKG ninja install
+rm -rf $PKG/usr/lib/systemd
+install -Dm644 ../COPYING $PKG/usr/share/licenses/v4l-utils/COPYING
+'''

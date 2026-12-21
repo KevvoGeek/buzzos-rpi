@@ -1,0 +1,25 @@
+
+# @WEB@ → web de BuzzOS (archivos estáticos) y descargas
+@SCHEME@@WEB@ {
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	header /_next/static/* Cache-Control "public, max-age=31536000, immutable"
+	handle_path /descargas/* {
+		root * /srv/buzzos-web/descargas
+		header Content-Type application/octet-stream
+		file_server
+	}
+	handle {
+		root * /srv/buzzos-web/actual
+		file_server
+	}
+	handle_errors {
+		root * /srv/buzzos-web/actual
+		rewrite * /404.html
+		file_server
+	}
+}

@@ -1,0 +1,19 @@
+name = "libdrm"
+version = "2.4.134"
+release = 2
+description = "Interfaz con el Direct Rendering Manager del kernel"
+license = "MIT"
+depends = ["buzzos-base", "libpciaccess"]
+source = [
+  "https://dri.freedesktop.org/libdrm/libdrm-2.4.134.tar.xz"
+]
+sha256 = [
+  "ac5e74d157830eb8bee44c6a6bf3ad49774ef0dd2a72bdad74a8f20308b52a95"
+]
+build = '''
+cd libdrm-2.4.134
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release -D udev=true -D intel=disabled -D vc4=enabled -D valgrind=disabled -D tests=false -D cairo-tests=disabled -D man-pages=disabled
+ninja
+DESTDIR=$PKG ninja install
+'''

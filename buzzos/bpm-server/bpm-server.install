@@ -1,0 +1,14 @@
+# Primera instalación: clave de firma y token de publicación propios de este servidor
+post_install() {
+    mkdir -p /etc/bpm-server /srv/bpm/core
+    chmod 700 /etc/bpm-server
+    if [ ! -f /etc/bpm-server/signing.key ]; then
+        bpm key gen signing -o /etc/bpm-server >/dev/null
+        echo "bpm-server: clave pública (cópiala a /etc/bpm/keys/ de los clientes): $(cat /etc/bpm-server/signing.pub)"
+    fi
+    if [ ! -f /etc/bpm-server/token ]; then
+        (umask 077; head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > /etc/bpm-server/token)
+        echo "bpm-server: token de publicación en /etc/bpm-server/token"
+    fi
+    echo "bpm-server: actívalo con «bsvc enable bpm-server && bsvc start bpm-server»"
+}

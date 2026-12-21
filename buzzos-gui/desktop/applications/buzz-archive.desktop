@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Archivos comprimidos
+Comment=Abre, extrae y crea ZIP, 7z, RAR, TAR y más
+Exec=buzz-archive %f
+Icon=org.gnome.FileRoller
+Categories=Utility;Archiving;
+Keywords=zip;rar;7z;tar;comprimir;extraer;descomprimir;
+MimeType=application/zip;application/x-7z-compressed;application/vnd.rar;application/x-tar;application/gzip;application/x-xz;application/zstd;application/x-cd-image;

@@ -1,0 +1,26 @@
+name = "libxkbregistry"
+version = "1.13.2"
+description = "Lista de distribuciones de teclado XKB (la usa Wine)"
+license = "MIT"
+depends = ["buzzos-base", "libxkbcommon", "libxml2", "xkeyboard-config"]
+source = [
+  "https://github.com/lfs-book/libxkbcommon/archive/v1.13.2/libxkbcommon-1.13.2.tar.gz",
+  "https://www.linuxfromscratch.org/patches/blfs/svn/libxkbcommon-1.13.2-upstream_fix-1.patch"
+]
+sha256 = [
+  "e5d5eff0ea09d82c44a96aec75c719b6969fdc602da82e6b1c9aa74cac5fd488",
+  "d978cac5875fed73b7223866a1138718afeba58c1390a412affdcf2cd7744a34"
+]
+build = '''
+cd libxkbcommon-1.13.2
+patch -Np1 -i ../libxkbcommon-1.13.2-upstream_fix-1.patch
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release -D enable-docs=false -D enable-x11=false -D enable-xkbregistry=true -D enable-tools=false -D enable-bash-completion=false
+ninja
+DESTDIR=$PWD/todo ninja install
+# el resto ya lo trae libxkbcommon
+mkdir -p $PKG/usr/lib/pkgconfig $PKG/usr/include/xkbcommon
+cp -a todo/usr/lib/libxkbregistry.so* $PKG/usr/lib/
+cp todo/usr/lib/pkgconfig/xkbregistry.pc $PKG/usr/lib/pkgconfig/
+cp todo/usr/include/xkbcommon/xkbregistry.h $PKG/usr/include/xkbcommon/
+'''

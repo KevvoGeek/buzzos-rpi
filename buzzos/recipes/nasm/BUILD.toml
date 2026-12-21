@@ -1,0 +1,17 @@
+name = "nasm"
+version = "3.02"
+description = "Ensamblador x86 (para los códecs)"
+license = "BSD-2-Clause"
+depends = ["buzzos-base"]
+source = [
+  "https://www.nasm.us/pub/nasm/releasebuilds/3.02/nasm-3.02.tar.xz"
+]
+sha256 = [
+  "87336eba53b4acfe917424ab5d500d2b0054d9f5148d35c2273ccf2cfb712f0d"
+]
+build = '''
+cd nasm-3.02
+./configure --prefix=/usr 
+make
+make DESTDIR=$PKG install
+'''

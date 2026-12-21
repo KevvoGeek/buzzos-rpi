@@ -1,0 +1,24 @@
+name = "mesa"
+version = "26.2.7"
+release = 3
+description = "OpenGL, Vulkan, EGL y GBM (Raspberry Pi: V3D/VC4 y v3dv; máquinas virtuales)"
+license = "MIT"
+depends = ["buzzos-base", "libdrm", "vulkan-loader", "wayland", "wayland-protocols", "python-mako", "python-pyyaml"]
+source = [
+  "https://mesa.freedesktop.org/archive/mesa-26.2.7.tar.xz"
+]
+sha256 = [
+  "04294f75d22e9f61cd1e050206bc48b3d39366e788f1803a3368e3d5a872ce18"
+]
+# crocus (Intel 4.ª-7.ª generación gráfica, p. ej. HD 4600) e iris (desde Broadwell) necesitan mesa_clc y vtn_bindgen2 al compilar: los
+# Vulkan: hasvk (Intel Haswell y Broadwell), anv (Skylake en adelante), radv (AMD), lavapipe (CPU) y venus (máquinas virtuales)
+# prepara scripts/build-mesa.sh en una raíz aparte (clang, glslang y SPIRV-LLVM-Translator no forman parte de BuzzOS)
+# Vulkan: hasvk (Intel Haswell y Broadwell), anv (Skylake en adelante), radv (AMD), lavapipe (CPU) y venus (máquinas virtuales)
+# BuzzOS Pi: Raspberry Pi 5 (V3D 7.1) sin LLVM: v3d/vc4 en OpenGL ES y v3dv en Vulkan; softpipe/virgl/venus para QEMU
+build = '''
+cd mesa-26.2.7
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release -D platforms=wayland -D gallium-drivers=v3d,vc4,softpipe,virgl -D vulkan-drivers=broadcom,virtio -D glx=disabled -D egl=enabled -D gbm=enabled -D gles1=disabled -D gles2=enabled -D llvm=disabled -D valgrind=disabled -D libunwind=disabled -D video-codecs= -D build-tests=false -D microsoft-clc=disabled -D mesa-clc=auto -D precomp-compiler=auto -D spirv-tools=disabled
+ninja
+DESTDIR=$PKG ninja install
+'''

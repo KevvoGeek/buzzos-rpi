@@ -1,0 +1,9 @@
+post_install() {
+  getent group valkey >/dev/null || groupadd -r valkey
+  getent passwd valkey >/dev/null || useradd -r -g valkey -d /var/lib/valkey -s /bin/false -c "valkey" valkey
+  install -d -o valkey -g valkey -m700 /var/lib/valkey; install -d -o valkey -g valkey -m750 /var/log/valkey
+  chgrp valkey /etc/valkey/valkey.conf
+  echo "valkey: está parado; actívalo con «bsvc enable valkey && bsvc start valkey»"
+}
+post_upgrade() { post_install >/dev/null; }
+pre_remove() { bsvc stop valkey >/dev/null 2>&1; bsvc disable valkey >/dev/null 2>&1 || true; }

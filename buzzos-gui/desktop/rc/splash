@@ -1,0 +1,51 @@
+#!/bin/sh
+########################################################################
+# Begin splash
+#
+# Description : Pantalla gráfica de arranque y apagado (buzz-splash)
+#
+# Enlaces que crea buzz-desktop:
+#   rcS.d/S01splash        al arrancar, tras montar /proc, /sys, /run y /dev
+#   rc[2-5].d/S99splash    fin del arranque: se quita y sigue buzz-dm
+#   rc0.d/K01splash        «Apagando»
+#   rc6.d/K01splash        «Reiniciando»
+# Se desactiva quitando «splash» de la línea del kernel o con «nosplash».
+########################################################################
+
+### BEGIN INIT INFO
+# Provides:            splash
+# Short-Description:   Pantalla gráfica de arranque y apagado (buzz-splash)
+# Description:         Oculta los mensajes de los servicios tras el logo de BuzzOS; Esc los muestra
+# X-LFS-Provided-By:   BuzzOS
+### END INIT INFO
+
+SPLASH=/usr/bin/buzz-splash
+PIDFILE=/run/buzz-splash.pid
+
+wanted() {
+    [ -x $SPLASH ] && grep -qw splash /proc/cmdline 2>/dev/null && ! grep -qw nosplash /proc/cmdline
+}
+
+stop_splash() {
+    [ -f $PIDFILE ] || return 0
+    kill "$(cat $PIDFILE)" 2>/dev/null
+    for i in 1 2 3 4 5 6 7 8 9 10; do [ -f $PIDFILE ] || return 0; sleep 0.2; done
+    rm -f $PIDFILE
+}
+
+case "$0" in
+    *rcS.d/S*)  mode=boot ;;
+    *rc0.d/K*)  mode=shutdown ;;
+    *rc6.d/K*)  mode=reboot ;;
+    *)          mode=end ;;
+esac
+[ "$1" = "status" ] && { [ -f $PIDFILE ] && echo "buzz-splash en marcha" || echo "buzz-splash parado"; exit 0; }
+
+case "$mode" in
+    boot)            stop_splash; wanted && $SPLASH --boot </dev/null >/dev/null 2>&1 & ;;
+    shutdown|reboot) stop_splash; wanted && $SPLASH --$mode </dev/null >/dev/null 2>&1 & ;;
+    end)             stop_splash ;;
+esac
+exit 0
+
+# End splash

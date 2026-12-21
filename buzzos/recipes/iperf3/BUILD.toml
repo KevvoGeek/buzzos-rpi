@@ -1,0 +1,14 @@
+name = "iperf3"
+version = "3.22.2"
+description = "Mide la velocidad de la red entre dos equipos"
+license = "BSD-3-Clause"
+depends = ["buzzos-base", "openssl"]
+source = ["https://downloads.es.net/pub/iperf/iperf-3.22.2.tar.gz"]
+sha256 = ["b9c1cc6c7e16152e0fff7921bd3a88d9d242c4670edf4df6ef815e89d9b260a4"]
+build = '''
+cd iperf-3.22.2
+./configure --prefix=/usr --disable-static
+make
+make DESTDIR=$PKG install
+install -Dm644 LICENSE $PKG/usr/share/licenses/iperf3/LICENSE
+'''

@@ -1,0 +1,29 @@
+name = "glibc"
+version = "2.44"
+release = 2
+description = "Biblioteca C del sistema"
+license = "LGPL-2.1-or-later"
+depends = ["buzzos-base"]
+replaces = ["buzzos-base"]
+source = ["https://ftpmirror.gnu.org/glibc/glibc-2.44.tar.xz",
+  "https://www.linuxfromscratch.org/patches/lfs/development/glibc-fhs-1.patch",
+  "https://www.linuxfromscratch.org/patches/lfs/development/glibc-2.44-upstream_fixes-5.patch"]
+sha256 = ["37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667",
+  "643552db030e2f2d7ffde4f558e0f5f83d3fabf34a2e0e56ebdb49750ac27b0d",
+  "9fcd6ff3a06fc61f0f8807ba1c46f4445ef5821adc8662d6d7a74d783bb79748"]
+build = '''
+cd glibc-2.44
+patch -Np1 -i ../glibc-fhs-1.patch
+patch -Np1 -i ../glibc-2.44-upstream_fixes-5.patch
+mkdir build && cd build
+../configure --prefix=/usr --disable-werror --disable-nscd libc_cv_slibdir=/usr/lib --enable-stack-protector=strong --enable-kernel=5.10
+make
+sed '/test-installation/s@$(PERL)@echo not running@' -i ../Makefile
+sed '/RTLDLIST=/s@/usr@@g' -i elf/ldd
+make DESTDIR=$PKG install
+# las configuraciones regionales las genera la base (locale-archive); la caché y ld.so.conf son del equipo
+rm -f $PKG/etc/ld.so.cache $PKG/etc/ld.so.conf $PKG/usr/sbin/nscd
+# /sbin, /bin, /lib y /lib64 son enlaces (o de la base): todo va bajo /usr
+[ ! -d $PKG/sbin ] || { mkdir -p $PKG/usr/sbin; mv $PKG/sbin/* $PKG/usr/sbin/; rmdir $PKG/sbin; }
+[ -z "$(ls $PKG | grep -vxE 'etc|usr|var')" ]
+'''

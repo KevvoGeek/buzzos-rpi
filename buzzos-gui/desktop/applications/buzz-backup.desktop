@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Copias de seguridad
+GenericName=Copias de seguridad
+Comment=Guarda tus carpetas en un disco externo y recupéralas
+Exec=buzz-backup
+Icon=deja-dup
+Keywords=backup;copia;respaldo;recuperar;restaurar;

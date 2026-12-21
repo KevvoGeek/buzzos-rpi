@@ -1,0 +1,4 @@
+post_install() {
+  bsvc enable seatd -p 25 >/dev/null 2>&1 || true
+}
+pre_remove() { bsvc disable seatd >/dev/null 2>&1 || true; }

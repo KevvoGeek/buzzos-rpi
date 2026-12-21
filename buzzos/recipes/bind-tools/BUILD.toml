@@ -1,0 +1,23 @@
+name = "bind-tools"
+version = "9.20.32"
+description = "Consultas de DNS: dig, host y nslookup"
+license = "MPL-2.0"
+depends = ["buzzos-base", "openssl"]
+makedepends = ["cmake"]
+source = ["https://downloads.isc.org/isc/bind9/9.20.32/bind-9.20.32.tar.xz", "https://github.com/libuv/libuv/archive/refs/tags/v1.53.0.tar.gz", "https://lttng.org/files/urcu/userspace-rcu-0.15.7.tar.bz2"]
+sha256 = ["309b1acdd82cf7da0d43c2d4b6d995a41f8764dec9df7f214acdd741199bbf3c", "279f3f67a24bb9921fe999ca6cd5e332fade8d515873ef9ba054b70e70a31d9e", "2556b83adc0f9b3ac8024e613e17d014d04c4c49110604ce55fcb14eae32edd3"]
+build = '''
+T=$PWD/t
+(cd libuv-1.53.0 && cmake -B b -DCMAKE_INSTALL_PREFIX=$T -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_BUILD_TYPE=Release -DLIBUV_BUILD_SHARED=OFF -DBUILD_TESTING=OFF -DCMAKE_POSITION_INDEPENDENT_CODE=ON && cmake --build b -j$(nproc) && cmake --install b)
+[ -e $T/lib/libuv.a ] || ln -s libuv_a.a $T/lib/libuv.a
+[ -e $T/lib/pkgconfig/libuv.pc ] || sed "s/-luv_a/-luv/" $T/lib/pkgconfig/libuv-static.pc > $T/lib/pkgconfig/libuv.pc
+(cd userspace-rcu-0.15.7 && ./configure --prefix=$T --disable-shared --with-pic && make && make install)
+cd bind-9.20.32
+PKG_CONFIG_PATH=$T/lib/pkgconfig ./configure --prefix=/usr --sysconfdir=/etc --libdir=/usr/lib/bind-tools LDFLAGS="-Wl,-rpath,/usr/lib/bind-tools" --disable-doh --without-gssapi --without-libxml2 --without-json-c --without-lmdb --disable-geoip --disable-linux-caps --without-jemalloc --without-libidn2 --without-readline --without-cmocka
+make -C lib
+make -C bin/dig
+make -C lib DESTDIR=$PKG install
+make -C bin/dig DESTDIR=$PKG install
+rm -rf $PKG/usr/include; find $PKG -name '*.la' -o -name '*.a' | xargs -r rm -f
+install -Dm644 COPYRIGHT $PKG/usr/share/licenses/bind-tools/COPYRIGHT
+'''

@@ -1,0 +1,23 @@
+name = "filezilla"
+version = "3.72.1"
+description = "Cliente de FTP, FTPS y SFTP"
+license = "GPL-2.0"
+depends = ["buzzos-base", "libfilezilla", "fzssh", "wxwidgets", "pugixml", "gtk3", "gnutls", "nettle"]
+source = [
+  "https://deb.debian.org/debian/pool/main/f/filezilla/filezilla_3.72.1.orig.tar.xz",
+  "https://github.com/boostorg/regex/archive/refs/tags/boost-1.93.0.tar.gz"
+]
+sha256 = [
+  "e7116a7ae8f6d3e4c9e337a0b042984b7c5b57fca922666ac3d8fcafba817764",
+  "101f5775ecb31a42a35111e819934c84087b812e33bed5a17830e38fa589fcae"
+]
+install = "filezilla.install"
+build = '''
+# Boost.Regex es solo cabeceras y solo hace falta al compilar
+BOOST=$PWD/regex-boost-1.93.0/include
+cd filezilla-3.72.1
+# las actualizaciones llegan con bpm, no desde la propia app
+./configure --prefix=/usr --disable-manualupdatecheck --disable-autoupdatecheck --without-dbus CPPFLAGS="-I$BOOST"
+make
+make DESTDIR=$PKG install
+'''

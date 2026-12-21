@@ -1,0 +1,1 @@
+post_install() { bsvc enable bcec >/dev/null 2>&1 || true; }

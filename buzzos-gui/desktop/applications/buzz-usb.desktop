@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Grabar en USB
+Comment=Preparar un USB de instalación a partir de una imagen .iso o .img
+Exec=buzz-usb %f
+Icon=drive-removable-media-usb
+Categories=System;Utility;
+MimeType=application/x-iso9660-image;application/x-raw-disk-image;
+Keywords=usb;iso;grabar;arrancable;pendrive;

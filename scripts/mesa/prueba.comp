@@ -1,0 +1,4 @@
+#version 450
+layout(local_size_x=8) in;
+layout(set=0,binding=0) buffer B { float v[]; };
+void main(){ v[gl_GlobalInvocationID.x]=sin(v[gl_GlobalInvocationID.x])*2.0; }

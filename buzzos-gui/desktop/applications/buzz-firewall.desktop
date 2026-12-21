@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Cortafuegos
+GenericName=Cortafuegos
+Comment=Qué programas se conectan, adónde, y cuáles pueden hacerlo
+Exec=buzz-firewall
+Icon=preferences-system-firewall
+Keywords=firewall;cortafuegos;red;bloquear;puertos;rastreadores;anuncios;conexiones;portmaster;

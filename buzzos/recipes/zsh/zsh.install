@@ -1,0 +1,3 @@
+post_install() { grep -qx /usr/bin/zsh /etc/shells 2>/dev/null || echo /usr/bin/zsh >> /etc/shells; echo "zsh: para usarlo siempre: chsh -s /usr/bin/zsh"; }
+post_upgrade() { :; }
+pre_remove() { sed -i '\#^/usr/bin/zsh$#d' /etc/shells; }

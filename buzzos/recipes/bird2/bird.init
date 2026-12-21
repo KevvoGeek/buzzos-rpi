@@ -1,0 +1,32 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            bird
+# Required-Start:      $local_fs $network
+# Default-Start:       3 4 5
+# Default-Stop:        0 1 2 6
+# Short-Description:   Enrutamiento BGP/OSPF (BIRD 2)
+### END INIT INFO
+. /lib/lsb/init-functions
+PID=/run/bird/bird.pid
+running() { [ -f $PID ] && [ "$(cat /proc/$(cat $PID)/comm 2>/dev/null)" = bird ]; }
+
+case "$1" in
+  start)
+    log_info_msg "Iniciando BIRD..."
+    # /run está en memoria: la carpeta se crea en cada arranque
+    install -d -o bird -g bird -m755 /run/bird
+    running || /usr/sbin/bird -u bird -g bird -P $PID
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo BIRD..."
+    # «down» retira antes las rutas que haya puesto
+    ! running || { /usr/sbin/birdc down >/dev/null; for i in 1 2 3 4 5 6 7 8 9 10; do running || break; sleep 1; done; ! running; }
+    evaluate_retval ;;
+  reload)
+    log_info_msg "Recargando la configuración de BIRD..."
+    /usr/sbin/birdc configure | grep -qE 'Reconfigur'
+    evaluate_retval ;;
+  restart) $0 stop; $0 start ;;
+  status) if running; then echo "bird is running"; else echo "bird is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|reload|restart|status}"; exit 1 ;;
+esac

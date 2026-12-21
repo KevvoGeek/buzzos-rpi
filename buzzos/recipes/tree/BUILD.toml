@@ -1,0 +1,16 @@
+name = "tree"
+version = "2.3.2"
+description = "Muestra el contenido de los directorios en forma de árbol"
+license = "GPL-2.0"
+depends = ["buzzos-base"]
+source = [
+  "https://gitlab.com/OldManProgrammer/unix-tree/-/archive/2.3.2/unix-tree-2.3.2.tar.bz2"
+]
+sha256 = [
+  "7e6bd141e89b6d951da8ce1757d16b832fb52ef69a7259a23669981f22a49cbb"
+]
+build = '''
+cd unix-tree-2.3.2
+make
+make PREFIX=$PKG/usr MANDIR=$PKG/usr/share/man install
+'''

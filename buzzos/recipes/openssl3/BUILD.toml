@@ -1,0 +1,14 @@
+name = "openssl3"
+version = "3.5.10"
+description = "OpenSSL 3 (solo bibliotecas), para programas ya compilados que la piden"
+license = "Apache-2.0"
+depends = ["buzzos-base"]
+source = ["https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz"]
+sha256 = ["809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"]
+build = '''
+cd openssl-3.5.10
+./config --prefix=/usr --openssldir=/etc/ssl --libdir=lib shared no-tests no-docs no-apps
+make
+install -Dm755 -t $PKG/usr/lib libcrypto.so.3 libssl.so.3
+install -Dm644 LICENSE.txt $PKG/usr/share/licenses/openssl3/LICENSE
+'''

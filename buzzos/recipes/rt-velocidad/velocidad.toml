@@ -1,0 +1,11 @@
+titulo = "Medidor de velocidad"
+resumen = "Mide la velocidad real entre tus equipos y el router, con cualquier app compatible con iperf3"
+icono = "performance"
+orden = ["iperf3", "-s", "-p", "{puerto}"]
+casa = ["tcp/{puerto}", "udp/{puerto}"]
+[[ajuste]]
+clave = "puerto"
+titulo = "Puerto"
+ayuda = "En la app del móvil, pon la IP del router y este puerto"
+tipo = "puerto"
+defecto = "5201"

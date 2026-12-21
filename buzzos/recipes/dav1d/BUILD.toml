@@ -1,0 +1,20 @@
+name = "dav1d"
+version = "1.5.5"
+release = 2
+description = "Decodificador de vídeo AV1"
+license = "BSD-2-Clause"
+depends = ["buzzos-base"]
+makedepends = ["nasm"]
+source = [
+  "https://code.videolan.org/videolan/dav1d/-/archive/1.5.5/dav1d-1.5.5.tar.gz"
+]
+sha256 = [
+  "76ad07ab121d68407b64a6f50f540c90ca0b066d178bdc9adbea14acf4ce25a9"
+]
+build = '''
+cd dav1d-1.5.5
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release --wrap-mode=nofallback -D enable_tests=false
+ninja
+DESTDIR=$PKG ninja install
+'''

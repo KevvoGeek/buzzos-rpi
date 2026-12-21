@@ -1,0 +1,19 @@
+# BuzzOS para Raspberry Pi 5: compilación cruzada a aarch64 desde el PC (x86-64)
+# - musl (herramientas de consola: bpm, bsh…): estáticas, no necesitan la imagen
+# - gnu (apps GPUI, buzz-shell…): se enlazan contra las bibliotecas de la imagen (/mnt/lfs-pi5)
+[target.aarch64-unknown-linux-musl]
+linker = "aarch64-linux-gnu-gcc"
+
+[target.aarch64-unknown-linux-gnu]
+linker = "aarch64-linux-gnu-gcc"
+rustflags = ["-C", "link-arg=--sysroot=/mnt/lfs-pi5", "-C", "target-cpu=cortex-a76"]
+
+[env]
+PKG_CONFIG_ALLOW_CROSS = "1"
+PKG_CONFIG_SYSROOT_DIR_aarch64_unknown_linux_gnu = "/mnt/lfs-pi5"
+PKG_CONFIG_LIBDIR_aarch64_unknown_linux_gnu = "/mnt/lfs-pi5/usr/lib/pkgconfig:/mnt/lfs-pi5/usr/share/pkgconfig"
+CC_aarch64_unknown_linux_gnu = "aarch64-linux-gnu-gcc"
+CXX_aarch64_unknown_linux_gnu = "aarch64-linux-gnu-g++"
+CFLAGS_aarch64_unknown_linux_gnu = "--sysroot=/mnt/lfs-pi5"
+CXXFLAGS_aarch64_unknown_linux_gnu = "--sysroot=/mnt/lfs-pi5"
+CC_aarch64_unknown_linux_musl = "aarch64-linux-gnu-gcc"

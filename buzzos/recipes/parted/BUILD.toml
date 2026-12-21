@@ -1,0 +1,17 @@
+name = "parted"
+version = "3.8"
+description = "Particionador de discos GNU Parted"
+license = "GPL-3.0"
+depends = ["buzzos-base"]
+source = [
+  "https://ftp.gnu.org/gnu/parted/parted-3.8.tar.xz"
+]
+sha256 = [
+  "a2b7811f47b0ddb1f7b1d0aa456f7c1270da70708ce231c2fe054c7199eafa63"
+]
+build = '''
+cd parted-3.8
+./configure --prefix=/usr --sbindir=/usr/sbin --disable-static --disable-device-mapper
+make
+make DESTDIR=$PKG install
+'''

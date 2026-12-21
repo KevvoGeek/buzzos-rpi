@@ -1,0 +1,16 @@
+name = "libcupsfilters"
+version = "2.2.1"
+description = "Conversión de documentos para imprimir"
+license = "Apache-2.0"
+depends = ["buzzos-base", "libcups", "qpdf", "pdfio", "ghostscript", "lcms2", "libtiff", "fontconfig", "dbus"]
+source = ["https://github.com/OpenPrinting/libcupsfilters/releases/download/2.2.1/libcupsfilters-2.2.1.tar.xz"]
+sha256 = ["0a22b849d5068c4c86b20fbb4192d3faa3dabcc9ee844c8fd73710ed821d4860"]
+build = '''
+cd libcupsfilters-2.2.1
+./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --disable-static --disable-poppler --disable-mutool --disable-exif --disable-avahi --without-jpegxl --with-pdftoppm-path=/usr/bin/pdftoppm --with-test-font-path=/usr/share/fonts/liberation/LiberationMono-Regular.ttf
+make
+make DESTDIR=$PKG install
+find $PKG -name "*.la" -delete
+rm -rf $PKG/usr/share/doc
+install -d $PKG/usr/share/licenses/libcupsfilters; cp LICENSE NOTICE $PKG/usr/share/licenses/libcupsfilters/
+'''

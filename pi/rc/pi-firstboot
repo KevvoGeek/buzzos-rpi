@@ -1,0 +1,28 @@
+#!/bin/sh
+########################################################################
+# pi-firstboot: en el primer arranque agranda la partición raíz hasta el final de la tarjeta (o del disco USB/NVMe)
+# y su sistema de archivos. Después se quita a sí mismo del arranque.
+########################################################################
+### BEGIN INIT INFO
+# Provides:            pi-firstboot
+# Required-Start:      mountfs
+# Default-Start:       S
+# Short-Description:   Agranda la raíz en el primer arranque de la Raspberry Pi
+### END INIT INFO
+. /lib/lsb/init-functions
+case "$1" in
+  start)
+    dev=$(findmnt -no SOURCE /)
+    disk=/dev/$(lsblk -no PKNAME "$dev" 2>/dev/null | head -1)
+    num=$(cat /sys/class/block/${dev##*/}/partition 2>/dev/null)
+    if [ -b "$disk" ] && [ -n "$num" ]; then
+      log_info_msg "Agrandando $dev hasta el final de $disk..."
+      echo ", +" | sfdisk --no-reread --no-tell-kernel -q -N "$num" "$disk" >/dev/null 2>&1
+      partx -u -n "$num" "$disk" 2>/dev/null
+      resize2fs "$dev" >/dev/null 2>&1
+      evaluate_retval
+    fi
+    rm -f /etc/rc.d/rcS.d/S45pi-firstboot
+    ;;
+  *) echo "uso: $0 start"; exit 1 ;;
+esac

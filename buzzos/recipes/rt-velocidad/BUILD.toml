@@ -1,0 +1,8 @@
+name = "rt-velocidad"
+version = "1.0"
+description = "Medidor de velocidad: Mide la velocidad real entre tus equipos y el router"
+license = "MIT"
+depends = ["brouter", "iperf3"]
+build = '''
+install -Dm644 $RECIPE/velocidad.toml $PKG/usr/share/brouter/complementos/velocidad.toml
+'''

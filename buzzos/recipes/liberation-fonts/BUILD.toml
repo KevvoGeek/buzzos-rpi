@@ -1,0 +1,17 @@
+name = "liberation-fonts"
+version = "2.1.5"
+description = "Fuentes Liberation (equivalentes a Arial, Times y Courier)"
+license = "OFL-1.1"
+depends = ["buzzos-base", "fontconfig"]
+source = [
+  "https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz"
+]
+sha256 = [
+  "7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0"
+]
+install = "liberation-fonts.install"
+build = '''
+cd liberation-fonts-ttf-2.1.5
+install -Dm644 -t $PKG/usr/share/fonts/liberation *.ttf
+install -Dm644 LICENSE $PKG/usr/share/licenses/liberation-fonts/LICENSE
+'''

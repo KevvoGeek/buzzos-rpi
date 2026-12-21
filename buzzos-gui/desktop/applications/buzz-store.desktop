@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Tienda
+Comment=Instala aplicaciones con bpm
+Exec=buzz-store
+Icon=org.gnome.Software

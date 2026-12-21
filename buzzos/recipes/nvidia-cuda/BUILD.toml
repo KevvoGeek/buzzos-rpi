@@ -1,0 +1,22 @@
+# Bibliotecas oficiales de NVIDIA para CUDA, sin modificar (lo exige su licencia, apartado 1.1 d, que va incluida). Deben ser de la versión que pide nvdriver
+name = "nvidia-cuda"
+version = "580.178.04"
+description = "Bibliotecas CUDA y nvidia-smi oficiales de NVIDIA (propietarias)"
+license = "NVIDIA"
+depends = ["buzzos-base", "glibc"]
+source = ["https://us.download.nvidia.com/XFree86/Linux-x86_64/580.178.04/NVIDIA-Linux-x86_64-580.178.04.run"]
+sha256 = ["5975a86ee45bffcb626f51ae33d1169b108186a2ea47ad651e72f13fa4b6d6f9"]
+strip = false
+build = '''
+V=580.178.04; mkdir x; f=$(find . -maxdepth 2 -name 'NVIDIA-Linux-x86_64-580.178.04.run' | head -1)
+# el instalador es texto + tar comprimido: se extrae sin ejecutarlo
+tail -n +1019 "$f" | zstd -d | tar -x --no-same-owner -C x; cd x
+for l in libcuda libnvidia-ml libnvidia-ptxjitcompiler libnvidia-nvvm; do install -Dm755 $l.so.$V $PKG/usr/lib/$l.so.$V; done
+install -Dm755 libnvidia-nvvm70.so.4 $PKG/usr/lib/libnvidia-nvvm70.so.4
+for l in libcuda libnvidia-ml libnvidia-ptxjitcompiler; do ln -s $l.so.$V $PKG/usr/lib/$l.so.1; done
+ln -s libnvidia-nvvm.so.$V $PKG/usr/lib/libnvidia-nvvm.so.4; ln -s libcuda.so.1 $PKG/usr/lib/libcuda.so; ln -s libnvidia-ml.so.1 $PKG/usr/lib/libnvidia-ml.so
+install -Dm755 nvidia-smi $PKG/usr/bin/nvidia-smi; install -Dm644 nvidia-smi.1.gz $PKG/usr/share/man/man1/nvidia-smi.1.gz
+# de aquí saca nvdriver, en el propio equipo, el firmware de las tarjetas anteriores a Turing
+install -Dm644 kernel/nvidia/nv-kernel.o_binary $PKG/usr/share/nvidia-cuda/nv-kernel.o_binary
+install -Dm644 LICENSE $PKG/usr/share/licenses/nvidia-cuda/LICENSE
+'''

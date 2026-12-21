@@ -1,0 +1,19 @@
+name = "shared-mime-info"
+version = "2.5.1"
+description = "Base de datos de tipos de archivo"
+license = "GPL-2.0"
+depends = ["buzzos-base", "glib2", "libxml2"]
+source = [
+  "https://gitlab.freedesktop.org/xdg/shared-mime-info/-/archive/2.5.1/shared-mime-info-2.5.1.tar.gz"
+]
+sha256 = [
+  "ea248ea157b7fa0165f4fe282c84919fa84c3f175553642f229c8f1ab7539128"
+]
+install = "shared-mime-info.install"
+build = '''
+cd shared-mime-info-2.5.1
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release --wrap-mode=nofallback -D update-mimedb=false -D build-tests=false -D build-spec=false -D build-translations=false
+ninja
+DESTDIR=$PKG ninja install
+'''

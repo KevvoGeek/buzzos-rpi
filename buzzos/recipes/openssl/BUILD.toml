@@ -1,0 +1,19 @@
+name = "openssl"
+version = "4.1.1"
+release = 2
+description = "Criptografía y TLS (libssl, libcrypto y la orden openssl)"
+license = "Apache-2.0"
+depends = ["buzzos-base"]
+replaces = ["buzzos-base"]
+backup = ["etc/ssl/openssl.cnf"]
+source = ["https://github.com/openssl/openssl/releases/download/openssl-4.1.1/openssl-4.1.1.tar.gz"]
+sha256 = ["cb6a1080edd2f71fd0cf785d57df479fe67998aa166151f407cb50e50db8fc62"]
+build = '''
+cd openssl-4.1.1
+./config --prefix=/usr --openssldir=/etc/ssl --libdir=lib shared zlib-dynamic
+make
+# Pi: la batería completa se pasó el 2026-12-21. Bajo qemu-user fallan 12 pruebas que piden contraseña por consola (ttyget
+# da ENOSYS); tolerando ese errno pasan todas. Aquí se repiten solo las de cifrado y TLS, que no usan la consola
+make test HARNESS_JOBS=$(nproc) TESTS="test_evp test_ec test_dgst test_enc test_sslapi test_rand"
+make DESTDIR=$PKG INSTALL_LIBS= MANSUFFIX=ssl install_sw install_ssldirs install_man_docs
+'''

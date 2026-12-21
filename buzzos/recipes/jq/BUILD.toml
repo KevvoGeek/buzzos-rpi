@@ -1,0 +1,17 @@
+name = "jq"
+version = "1.8.2"
+description = "Procesador de JSON para la terminal"
+license = "MIT"
+depends = ["buzzos-base", "oniguruma"]
+source = [
+  "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-1.8.2.tar.gz"
+]
+sha256 = [
+  "71b8d6e8f5fe81f6c6d0d110e3892251f6ce76ed095abd315e26e6e1193af3af"
+]
+build = '''
+cd jq-1.8.2
+./configure --prefix=/usr --disable-static --disable-docs --with-oniguruma=yes
+make
+make DESTDIR=$PKG install
+'''

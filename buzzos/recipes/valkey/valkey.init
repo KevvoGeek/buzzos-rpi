@@ -1,0 +1,27 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            valkey
+# Required-Start:      $local_fs $network
+# Default-Start:       3 4 5
+# Default-Stop:        0 1 2 6
+# Short-Description:   Base de datos Valkey
+### END INIT INFO
+. /lib/lsb/init-functions
+PID=/run/valkey/valkey.pid
+up() { p=$(head -n1 $PID 2>/dev/null) && [ -n "$p" ] && [ -d /proc/$p ]; }
+case "$1" in
+  start)
+    log_info_msg "Iniciando valkey..."
+    if up; then log_success_msg2; exit 0; fi
+    install -d -o valkey -g valkey /run/valkey; su -s /bin/sh valkey -c "valkey-server /etc/valkey/valkey.conf"
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo valkey..."
+    up || { log_success_msg2; exit 0; }
+    kill $(cat $PID)
+    for i in $(seq 50); do up || break; sleep 0.2; done; ! up
+    evaluate_retval ;;
+  restart) $0 stop; $0 start ;;
+  status) if up; then echo "valkey is running"; else echo "valkey is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

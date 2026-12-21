@@ -1,0 +1,18 @@
+name = "ghostscript"
+version = "10.08.1"
+description = "Intérprete de PostScript y PDF para imprimir"
+license = "AGPL-3.0-or-later"
+depends = ["buzzos-base", "fontconfig", "freetype", "libjpeg-turbo", "libpng", "lcms2", "libtiff", "libcups"]
+source = ["https://github.com/ArtifexSoftware/ghostpdl-downloads/releases/download/gs10081/ghostscript-10.08.1.tar.xz"]
+sha256 = ["d0fd005b1c4bdefdc7f4810c944854475579cd0d64dfdb4aca45203d8744eca8"]
+build = '''
+cd ghostscript-10.08.1
+rm -rf freetype jpeg libpng zlib
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --enable-fontconfig --with-system-libtiff --without-x --without-tesseract --disable-gtk --with-drivers=ALL
+make -j$(nproc) so
+make -j$(nproc)
+make DESTDIR=$PKG install soinstall
+ln -sfn gsc $PKG/usr/bin/gs
+rm -rf $PKG/usr/share/doc
+install -d $PKG/usr/share/licenses/ghostscript; cp LICENSE doc/COPYING $PKG/usr/share/licenses/ghostscript/
+'''

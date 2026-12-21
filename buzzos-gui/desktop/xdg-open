@@ -1,0 +1,22 @@
+#!/bin/bash
+# xdg-open de BuzzOS: carpetas en Archivos, imágenes en Fotos, audio en Música, vídeos en Vídeos, webs/PDF en Brave y el resto en el Editor de texto
+[ $# = 1 ] || { echo "uso: xdg-open ARCHIVO|URL" >&2; exit 1; }
+t=$1; B=/usr/bin/brave-browser
+case "$t" in
+  file://*) t=${t#file://}; t=${t//\\/}; printf -v t '%b' "${t//%/\\x}" ;;
+  http://*|https://*) [ -x $B ] && exec $B "$t"; echo "no hay navegador instalado (sudo bpm install brave-browser)" >&2; exit 3 ;;
+  *://*|mailto:*) echo "no hay aplicación para $t" >&2; exit 3 ;;
+esac
+[ -e "$t" ] || { echo "no existe: $t" >&2; exit 2; }
+[ -d "$t" ] && exec buzz-files "$t"
+case "${t,,}" in
+  *.png|*.apng|*.jpg|*.jpeg|*.jfif|*.gif|*.webp|*.bmp|*.tif|*.tiff|*.ico|*.svg|*.tga|*.qoi|*.hdr|*.ppm|*.pgm) command -v buzz-photos >/dev/null && exec buzz-photos "$(realpath "$t")" ;;
+  *.mp3|*.flac|*.ogg|*.oga|*.opus|*.m4a|*.m4b|*.aac|*.wav|*.aif|*.aiff|*.mka|*.weba) command -v buzz-music >/dev/null && exec buzz-music "$(realpath "$t")" ;;
+  *.mp4|*.m4v|*.mkv|*.webm|*.avi|*.mov|*.mpg|*.mpeg|*.wmv|*.flv|*.ogv|*.3gp|*.ts|*.m2ts|*.mts|*.vob|*.divx) command -v buzz-video >/dev/null && exec buzz-video "$(realpath "$t")"; command -v mpv >/dev/null && exec mpv "$(realpath "$t")"; [ -x $B ] && exec $B "$(realpath "$t")" ;;
+  *.html|*.htm|*.xhtml|*.pdf) [ -x $B ] && exec $B "$(realpath "$t")" ;;
+  *.zip|*.7z|*.rar|*.tar|*.tgz|*.txz|*.gz|*.xz|*.bz2|*.zst|*.bpk|*.iso) command -v buzz-archive >/dev/null && exec buzz-archive "$(realpath "$t")" ;;
+  *.exe|*.msi|*.bat|*.lnk) command -v buzz-wine >/dev/null && exec buzz-wine "$(realpath "$t")" ;;
+  *.rdp) command -v buzz-rdp >/dev/null && exec buzz-rdp "$(realpath "$t")" ;;
+esac
+command -v buzz-edit >/dev/null && exec buzz-edit "$(realpath "$t")"
+exec foot -e bedit "$t"

@@ -1,0 +1,18 @@
+name = "wayland"
+version = "1.26.0"
+description = "Protocolo y bibliotecas Wayland"
+license = "MIT"
+depends = ["buzzos-base"]
+source = [
+  "https://gitlab.freedesktop.org/wayland/wayland/-/releases/1.26.0/downloads/wayland-1.26.0.tar.xz"
+]
+sha256 = [
+  "64176eaa46e4969903e286f8e5ef8331affc17fdf03ac9b58381d2b23162b7a3"
+]
+build = '''
+cd wayland-1.26.0
+mkdir build && cd build
+meson setup .. --prefix=/usr --buildtype=release -D documentation=false -D dtd_validation=false -D tests=false
+ninja
+DESTDIR=$PKG ninja install
+'''

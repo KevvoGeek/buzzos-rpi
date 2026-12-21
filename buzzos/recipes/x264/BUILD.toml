@@ -1,0 +1,19 @@
+name = "x264"
+version = "20250815"
+release = 2
+description = "Codificador de vídeo H.264"
+license = "GPL-2.0"
+depends = ["buzzos-base"]
+makedepends = ["nasm"]
+source = [
+  "https://anduin.linuxfromscratch.org/BLFS/x264/x264-20250815.tar.xz"
+]
+sha256 = [
+  "eb9c8febcf4889d01a4fd97f67a9bec74981a67c89d04e492b74e81edd720031"
+]
+build = '''
+cd x264-20250815
+./configure --prefix=/usr --enable-shared --disable-cli
+make
+make DESTDIR=$PKG install
+'''

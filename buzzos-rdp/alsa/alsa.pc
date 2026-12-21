@@ -1,0 +1,5 @@
+Name: alsa
+Description: ALSA de BuzzOS
+Version: 1.2.16
+Libs: -L/root/lfs/buzzos-rdp/alsa/lib -lasound
+Cflags: -I/root/lfs/buzzos-rdp/alsa/include

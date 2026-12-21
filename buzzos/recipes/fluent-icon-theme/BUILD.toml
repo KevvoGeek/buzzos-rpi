@@ -1,0 +1,14 @@
+name = "fluent-icon-theme"
+version = "2026.07.27"
+release = 2
+description = "Fluent: tema de iconos de estilo Fluent (Windows 11), claro y oscuro, carpetas azules o amarillas — Fluent-yellow-dark es el tema por defecto de BuzzOS"
+license = "GPL-3.0"
+depends = ["buzzos-base"]
+source = ["Fluent-icon-theme-2026-07-27.tar.gz::https://github.com/vinceliuice/Fluent-icon-theme/archive/refs/tags/2026-07-27.tar.gz"]
+sha256 = ["24a8aca29a5b652a0e60ff8e5f12b86fe4b9c4c969565fad7c3fa7c1742b3631"]
+build = '''
+cd Fluent-icon-theme-2026-07-27
+mkdir -p $PKG/usr/share/icons $SRC/stub
+printf '#!/bin/sh\nexit 0\n' > $SRC/stub/gtk-update-icon-cache; chmod +x $SRC/stub/gtk-update-icon-cache
+PATH=$SRC/stub:$PATH ./install.sh -d $PKG/usr/share/icons standard yellow
+'''

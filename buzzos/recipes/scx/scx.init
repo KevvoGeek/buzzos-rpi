@@ -1,0 +1,32 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            scx
+# Required-Start:      $local_fs
+# Default-Start:       2 3 4 5
+# Default-Stop:        0 1 6
+# Short-Description:   Planificador sched-ext (scx)
+### END INIT INFO
+. /lib/lsb/init-functions
+PID=/run/scx.pid; SCX_SCHEDULER=scx_bpfland; SCX_FLAGS=
+[ -r /etc/default/scx ] && . /etc/default/scx
+up() { p=$(cat $PID 2>/dev/null) && [ -n "$p" ] && [ "$(cat /proc/$p/comm 2>/dev/null)" = "$(printf %.15s "$SCX_SCHEDULER")" ]; }
+case "$1" in
+  start)
+    log_info_msg "Iniciando $SCX_SCHEDULER..."
+    if up; then log_success_msg2; exit 0; fi
+    [ -d /sys/kernel/sched_ext ] || { log_failure_msg2; echo "este kernel no tiene sched-ext"; exit 1; }
+    case "$SCX_SCHEDULER" in scx_[a-z0-9]*) ;; *) log_failure_msg2; exit 1 ;; esac
+    command -v "$SCX_SCHEDULER" >/dev/null || { log_failure_msg2; exit 1; }
+    setsid "$SCX_SCHEDULER" $SCX_FLAGS </dev/null >>/var/log/scx.log 2>&1 &
+    echo $! > $PID; sleep 1; up
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo el planificador scx..."
+    up || { rm -f $PID; log_success_msg2; exit 0; }
+    kill -INT $p
+    for i in $(seq 50); do up || break; sleep 0.1; done; ! up && rm -f $PID
+    evaluate_retval ;;
+  restart) $0 stop; $0 start ;;
+  status) if up; then echo "$SCX_SCHEDULER is running ($(cat /sys/kernel/sched_ext/root/ops 2>/dev/null))"; else echo "scx is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

@@ -1,0 +1,10 @@
+_vivo() { [ "$(stat -Lc %d:%i /)" = "$(stat -Lc %d:%i /proc/1/root/ 2>/dev/null)" ]; }
+post_install() {
+  getent group messagebus >/dev/null || groupadd -g 18 messagebus; getent passwd messagebus >/dev/null || useradd -c 'D-Bus Message Daemon User' -d /run/dbus -g messagebus -s /usr/bin/false -u 18 messagebus
+  install -d -m755 /var/lib/dbus; dbus-uuidgen --ensure 2>/dev/null || true
+  bsvc enable dbus -p 30 >/dev/null 2>&1 || true
+  _vivo && bsvc start dbus >/dev/null 2>&1 || true
+  true
+}
+post_upgrade() { post_install; }
+pre_remove() { _vivo && bsvc stop dbus >/dev/null 2>&1; bsvc disable dbus >/dev/null 2>&1 || true; true; }

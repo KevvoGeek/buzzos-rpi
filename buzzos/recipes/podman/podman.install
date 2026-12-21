@@ -1,0 +1,19 @@
+# podman sin root: cada usuario necesita rangos de uid/gid secundarios (useradd los añade solo a los usuarios nuevos)
+_rangos() {
+  touch /etc/subuid /etc/subgid; chmod 644 /etc/subuid /etc/subgid
+  getent passwd | awk -F: '$3>=1000 && $3<60000 {print $1}' | while read -r u; do
+    for f in /etc/subuid /etc/subgid; do
+      grep -q "^$u:" $f && continue
+      n=$(awk -F: 'BEGIN{m=100000} {e=$2+$3; if(e>m)m=e} END{print m}' $f); echo "$u:$n:65536" >> $f
+    done
+  done
+  grep -q '^SUB_UID_COUNT' /etc/login.defs 2>/dev/null || printf 'SUB_UID_MIN 100000\nSUB_UID_MAX 600100000\nSUB_UID_COUNT 65536\nSUB_GID_MIN 100000\nSUB_GID_MAX 600100000\nSUB_GID_COUNT 65536\n' >> /etc/login.defs
+}
+# la red de los contenedores sin root (pasta) usa /dev/net/tun: el módulo tun, ahora y en cada arranque
+_tun() {
+  modprobe tun 2>/dev/null || true
+  [ -f /etc/sysconfig/modules ] || printf '# módulos que se cargan al arrancar (uno por línea)\n' > /etc/sysconfig/modules
+  grep -qx tun /etc/sysconfig/modules || echo tun >> /etc/sysconfig/modules
+}
+post_install() { _rangos; _tun; true; }
+post_upgrade() { _rangos; _tun; true; }

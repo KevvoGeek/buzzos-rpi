@@ -1,0 +1,19 @@
+name = "papirus-icon-theme"
+version = "20260801"
+description = "Papirus: tema de iconos SVG (Papirus, Papirus-Dark, Papirus-Light) con carpetas en el amarillo de BuzzOS"
+license = "GPL-3.0"
+depends = ["buzzos-base"]
+source = ["papirus-icon-theme-20260801.tar.gz::https://github.com/PapirusDevelopmentTeam/papirus-icon-theme/archive/refs/tags/20260801.tar.gz"]
+sha256 = ["646f622e9e7e9e65eef9d0ab58999d4920ddb33d98e6a75232627cfe3bd508f9"]
+build = '''
+cd papirus-icon-theme-20260801
+make DESTDIR=$PKG PREFIX=/usr install
+# carpetas amarillas (lo mismo que papirus-folders -C yellow): los enlaces *-blue* pasan a *-yellow*
+find $PKG/usr/share/icons/Papirus -path '*/places/*' -type l | while read -r l; do
+  t=$(readlink "$l")
+  case "$t" in
+    folder-blue*|user-blue*) n=$(echo "$t" | sed 's/-blue/-yellow/'); [ -e "$(dirname "$l")/$n" ] && ln -sf "$n" "$l" ;;
+  esac
+done
+install -Dm644 $SRC/papirus-icon-theme-20260801/LICENSE $PKG/usr/share/licenses/papirus-icon-theme/LICENSE
+'''

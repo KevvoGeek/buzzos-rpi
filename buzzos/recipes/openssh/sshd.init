@@ -1,0 +1,26 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:            sshd
+# Required-Start:      $local_fs $network
+# Default-Start:       3 4 5
+# Default-Stop:        0 1 2 6
+# Short-Description:   Servidor SSH (OpenSSH)
+### END INIT INFO
+. /lib/lsb/init-functions
+
+case "$1" in
+  start)
+    log_info_msg "Iniciando sshd..."
+    # cada equipo crea sus claves la primera vez (las que ya existan no se tocan)
+    ssh-keygen -A >/dev/null && /usr/sbin/sshd
+    evaluate_retval ;;
+  stop)
+    log_info_msg "Deteniendo sshd..."
+    kill $(cat /run/sshd.pid) 2>/dev/null
+    evaluate_retval ;;
+  restart) $0 stop; sleep 1; $0 start ;;
+  status)
+    if [ -f /run/sshd.pid ] && [ -d "/proc/$(cat /run/sshd.pid | head -1)" ]; then
+      echo "sshd is running"; else echo "sshd is not running"; exit 3; fi ;;
+  *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac

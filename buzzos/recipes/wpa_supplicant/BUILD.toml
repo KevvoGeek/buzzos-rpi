@@ -1,0 +1,22 @@
+name = "wpa_supplicant"
+version = "2.12.2"
+description = "Conexión a redes WiFi WPA/WPA2/WPA3 (servicio «wpa»)"
+license = "BSD-3-Clause"
+depends = ["buzzos-base", "libnl"]
+source = [
+  "https://w1.fi/releases/wpa_supplicant-2.12.2.tar.gz"
+]
+sha256 = [
+  "69355cba5418b1beefbb0ab1dee8516ad863b19abab942b22535b6cd113012c5"
+]
+build = '''
+cd wpa_supplicant-2.12.2
+cp $RECIPE/wpa.config wpa_supplicant/.config
+cd wpa_supplicant
+make BINDIR=/usr/sbin LIBDIR=/usr/lib
+install -Dm755 -t $PKG/usr/sbin wpa_cli wpa_passphrase wpa_supplicant
+install -Dm644 -t $PKG/usr/share/man/man5 doc/docbook/wpa_supplicant.conf.5
+install -Dm644 -t $PKG/usr/share/man/man8 doc/docbook/wpa_cli.8 doc/docbook/wpa_passphrase.8 doc/docbook/wpa_supplicant.8
+install -dm700 $PKG/etc/wpa_supplicant
+install -Dm754 $RECIPE/wpa.init $PKG/etc/rc.d/init.d/wpa
+'''

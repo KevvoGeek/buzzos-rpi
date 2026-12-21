@@ -1,0 +1,17 @@
+name = "iw"
+version = "6.17"
+description = "Configuración de dispositivos inalámbricos (nl80211)"
+license = "ISC"
+depends = ["buzzos-base", "libnl"]
+source = [
+  "https://www.kernel.org/pub/software/network/iw/iw-6.17.tar.xz"
+]
+sha256 = [
+  "7d182e498289ab39b257da6780d562e415377107f50358ee5b55b8cfe40b1e33"
+]
+build = '''
+cd iw-6.17
+sed -i "/INSTALL.*gz/s/.gz//" Makefile
+make
+make DESTDIR=$PKG install
+'''

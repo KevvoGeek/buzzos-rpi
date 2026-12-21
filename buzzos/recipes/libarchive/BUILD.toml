@@ -1,0 +1,18 @@
+name = "libarchive"
+version = "3.8.11"
+description = "Archivos comprimidos: bsdtar, bsdcpio y unzip (bsdunzip)"
+license = "BSD-2-Clause"
+depends = ["buzzos-base"]
+source = [
+  "https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz"
+]
+sha256 = [
+  "a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2"
+]
+build = '''
+cd libarchive-3.8.11
+./configure --prefix=/usr --disable-static
+make
+make DESTDIR=$PKG install
+ln -s bsdunzip $PKG/usr/bin/unzip
+'''

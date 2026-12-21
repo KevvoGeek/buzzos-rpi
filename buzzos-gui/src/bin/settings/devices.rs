@@ -1,0 +1,36 @@
+//! Página «Bluetooth y dispositivos»
+use super::{link, Settings};
+use buzz_apps::{bt::{self, Bt, State}, button, fluent::{self, glyph}, theme, Kind};
+use gpui::{div, prelude::*, px, AnyElement, Context, SharedString, Window};
+use std::{process::Command, sync::Mutex};
+#[derive(Default)]
+pub struct Devices { bt: Option<Bt>, st: Option<Result<State, String>>, loading: bool, busy: Option<(String, &'static str)>, del: Option<String>, wanted: bool }
+impl Settings {
+    /// Cada segundo con la página abierta; al salir se deja de buscar y de ser visibles
+    pub fn bt_tick(&mut self, here: bool, cx: &mut Context<Self>) {
+        if !here { if let Some(b) = self.dv.bt.take() { let a = self.dv.st.take().and_then(Result::ok).and_then(|s| s.adapter); self.dv = Devices::default(); cx.background_executor().spawn(async move { if let Some(a) = a { let _ = b.scan(&a, false); } }).detach(); } return; }
+        if self.dv.loading { return; } self.dv.loading = true; let (old, first) = (self.dv.bt.clone(), !self.dv.wanted);
+        let j = cx.background_executor().spawn(async move { let b = match old { Some(b) => b, None => match Bt::open() { Ok(b) => b, Err(e) => return (None, Err(e)) } }; let mut s = b.state(); if let (true, Ok(x)) = (first, &s) { if let (Some(a), true) = (&x.adapter, x.on) { let _ = b.scan(a, true); s = b.state(); } } (Some(b), s) });
+        cx.spawn(async move |this, cx| { let (b, s) = j.await; let _ = this.update(cx, |p, cx| { p.dv.loading = false; if s.is_err() { p.dv.bt = None; } else { p.dv.bt = b; p.dv.wanted = s.as_ref().is_ok_and(|s| s.on); } p.dv.st = Some(s); cx.notify(); }); }).detach();
+    }
+    fn bt_do(&mut self, path: &str, what: &'static str, cx: &mut Context<Self>, f: impl FnOnce(&Bt) -> Result<(), String> + Send + 'static) { let Some(b) = self.dv.bt.clone().filter(|_| self.dv.busy.is_none()) else { return }; self.dv.busy = Some((path.into(), what)); self.msg = None; let j = cx.background_executor().spawn(async move { let r = f(&b); (r, b.state()) }); cx.spawn(async move |this, cx| { let (r, s) = j.await; let _ = this.update(cx, |p, cx| { p.dv.busy = None; p.dv.st = Some(s); if let Err(e) = r { p.msg = Some((false, e.into())); } cx.notify(); }); }).detach(); }
+    pub fn devices_page(&mut self, _w: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let d = div().flex().flex_col().gap_1().child(fluent::page_title(&["Bluetooth y dispositivos"]));
+        let go = cx.listener(|s: &mut Self, _: &gpui::ClickEvent, _, cx| { s.go(super::Sec::Sound); cx.notify(); }); let others = move |d: gpui::Div| d.child(fluent::section("Otros dispositivos")).child(link("printers", "printer", "Impresoras", Some("Agregar una impresora y ver lo que queda por imprimir".into()), |_, _, _| { let _ = Command::new("buzz-printers").spawn(); })).child(link("snd", "volume", "Sonido", Some("Altavoces y micrófono".into()), go));
+        let s = match &self.dv.st { None => return others(d.child(fluent::card().p_4().text_sm().child("Buscando Bluetooth…"))).into_any_element(), Some(Err(e)) => return others(d.child(fluent::info_bar(fluent::Severity::Info, e.clone()))).into_any_element(), Some(Ok(s)) if s.adapter.is_none() => return others(d.child(fluent::info_bar(fluent::Severity::Info, "Este equipo no tiene Bluetooth. Puedes añadirlo con un adaptador USB."))).into_any_element(), Some(Ok(s)) => s.clone() };
+        let a = s.adapter.clone().unwrap_or_default(); let on = s.on; let a1 = a.clone();
+        let ask = self.dv.bt.as_ref().and_then(|b| { let g: &Mutex<_> = &b.ask; g.lock().unwrap().as_ref().map(|q| (s.devs.iter().find(|d| d.path == q.dev).map_or("Un aparato".to_string(), |d| d.name.clone()), q.text.clone(), q.code.clone(), q.confirm)) });
+        let reply = |yes: bool| { let q = self.dv.bt.as_ref().map(|b| b.ask.clone()); move |_: &gpui::ClickEvent, w: &mut Window, _: &mut gpui::App| { if let Some(q) = &q { if let Some(t) = q.lock().unwrap().as_mut().and_then(|q| q.reply.take()) { let _ = t.send(yes); } } w.refresh(); } };
+        let item = |i: usize, v: &bt::Dev, p: &Self, cx: &mut Context<Self>| { let (ic, k) = bt::kind(&v.icon); let busy = p.dv.busy.as_ref().filter(|b| b.0 == v.path).map(|b| b.1); let (p1, p2, a2, del, con, paired) = (v.path.clone(), v.path.clone(), a.clone(), p.dv.del.as_ref() == Some(&v.path), v.connected, v.paired);
+            let st = busy.map(String::from).unwrap_or_else(|| format!("{k}{}{}", if v.connected { " · Conectado" } else if v.paired { " · Emparejado" } else { "" }, v.battery.map_or(String::new(), |b| format!(" · Batería {b} %"))));
+            fluent::card().flex_row().items_center().gap_3().px_4().py_3().child(glyph(ic, 20.)).child(div().flex_1().min_w_0().flex().flex_col().child(div().text_sm().truncate().child(v.name.clone())).child(div().text_xs().text_color(fluent::text2()).child(st)))
+                .child(button(SharedString::from(format!("bt{i}")), if con { "Desconectar" } else if paired { "Conectar" } else { "Emparejar" }, if con { Kind::Normal } else { Kind::Primary }).flex_none().on_click(cx.listener(move |s, _, _, cx| { let d = p1.clone(); s.bt_do(&p1, if con { "Desconectando…" } else if paired { "Conectando…" } else { "Emparejando…" }, cx, move |b| if paired { b.connect(&d, !con) } else { b.pair(&d) }); cx.notify(); })))
+                .when(paired, |d| d.child(button(SharedString::from(format!("rm{i}")), if del { "¿Quitar?" } else { "Quitar" }, if del { Kind::Danger } else { Kind::Normal }).flex_none().on_click(cx.listener(move |s, _, _, cx| { if s.dv.del.as_ref() == Some(&p2) { s.dv.del = None; let (a, d) = (a2.clone(), p2.clone()); s.bt_do(&p2, "Quitando…", cx, move |b| b.remove(&a, &d)); } else { s.dv.del = Some(p2.clone()); } cx.notify(); })))) };
+        let (mine, near): (Vec<_>, Vec<_>) = s.devs.iter().cloned().partition(|d| d.paired); let n = mine.len();
+        let d = d.child(fluent::setting_row("bluetooth", "Bluetooth", Some(if on { format!("Los demás aparatos lo ven como «{}» mientras esta página está abierta", s.name) } else { "Desactivado".into() }), fluent::toggle(on).id("btsw").cursor_pointer().on_click(cx.listener(move |s, _, _, cx| { let a = a1.clone(); s.dv.wanted = false; s.bt_do("", "", cx, move |b| b.power(&a, !on)); cx.notify(); }))))
+            .when_some(ask, |d, (name, text, code, confirm)| d.child(fluent::card().p_4().gap_3().border_color(theme::accent()).child(div().text_sm().child(name)).child(div().text_sm().text_color(fluent::text2()).child(text)).when(!code.is_empty(), |d| d.child(div().text_2xl().font_family(theme::MONO).child(code))).when(confirm, |d| d.child(div().flex().gap_2().child(button("yes", "Sí", Kind::Primary).on_click(reply(true))).child(button("no", "No", Kind::Normal).on_click(reply(false)))))))
+            .when(on && n > 0, |d| d.child(fluent::section("Tus dispositivos")).children(mine.iter().enumerate().map(|(i, v)| item(i, v, self, cx)).collect::<Vec<_>>()))
+            .when(on, |d| d.child(fluent::section("Agregar un dispositivo")).when(near.is_empty(), |d| d.child(fluent::card().p_4().text_sm().text_color(fluent::text2()).child("Buscando… Pon el aparato en modo de emparejamiento y aparecerá aquí."))).children(near.iter().enumerate().map(|(i, v)| item(n + i, v, self, cx)).collect::<Vec<_>>()));
+        others(d).into_any_element()
+    }
+}

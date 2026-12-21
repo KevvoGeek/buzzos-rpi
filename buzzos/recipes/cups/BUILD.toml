@@ -1,0 +1,23 @@
+name = "cups"
+version = "2.4.21"
+description = "Servicio de impresión"
+license = "Apache-2.0"
+depends = ["buzzos-base", "libcups", "cups-filters", "libusb", "dbus"]
+source = ["https://github.com/OpenPrinting/cups/releases/download/v2.4.21/cups-2.4.21-source.tar.gz"]
+sha256 = ["7ec48cf2a818266a31f8c38cb4c986c689f7776605de83b352a55e7281bea70f"]
+backup = ["etc/cups/cupsd.conf", "etc/cups/cups-files.conf"]
+install = "cups.install"
+build = '''
+cd cups-2.4.21
+./configure --prefix=/usr --libdir=/usr/lib --sysconfdir=/etc --localstatedir=/var --with-tls=openssl --with-dnssd=no --disable-gssapi --disable-pam --without-systemd --with-rcdir=no --enable-libusb --with-cups-user=lp --with-cups-group=lp --with-system-groups=lpadmin --with-rundir=/run/cups --without-ondemand
+make
+make BUILDROOT=$PKG install
+# la biblioteca y sus archivos los pone el paquete libcups
+for f in $(bpm files libcups | grep -o '/\?usr/.*'); do f=$PKG/${f#/}; [ -d "$f" ] || rm -f "$f"; done
+rm -rf $PKG/var $PKG/run $PKG/etc/rc.d $PKG/usr/share/doc $PKG/usr/share/cups/www $PKG/etc/cups/*.default $PKG/usr/share/applications $PKG/usr/lib/cups/cgi-bin
+find $PKG -type d -empty -delete
+install -Dm640 $RECIPE/cupsd.conf $PKG/etc/cups/cupsd.conf
+install -Dm640 $RECIPE/cups-files.conf $PKG/etc/cups/cups-files.conf
+install -Dm755 $RECIPE/cups.init $PKG/etc/rc.d/init.d/cups
+install -Dm644 LICENSE $PKG/usr/share/licenses/cups/LICENSE
+'''

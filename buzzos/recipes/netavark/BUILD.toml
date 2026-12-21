@@ -1,0 +1,17 @@
+name = "netavark"
+version = "2.1.0"
+description = "Redes de contenedores de podman (puentes, nftables)"
+license = "Apache-2.0"
+depends = ["buzzos-base"]
+makedepends = ["rust"]
+source = ["netavark-2.1.0.tar.gz::https://github.com/containers/netavark/archive/refs/tags/v2.1.0.tar.gz", "https://github.com/containers/netavark/releases/download/v2.1.0/netavark-v2.1.0-vendor.tar.gz", "https://github.com/protocolbuffers/protobuf/releases/download/v37.1/protoc-37.1-linux-x86_64.zip"]
+sha256 = ["96677048168ddd1abe313e4c2e17f1cace72b60ee1bac8ca12a4bd7dfcadfbbb", "532779573b7f4c2606e43f8471132bb9072417feed9ee06a4e309cf3fa066ab8", "46f17ec11a31c78aee697c1e588924b8a3c85d72ffbd10690f6b617a331e4bd8"]
+build = '''
+mkdir protoc && (cd protoc && unzip -q ../protoc-37.1-linux-x86_64.zip) && export PROTOC=$PWD/protoc/bin/protoc
+mv vendor netavark-2.1.0/
+cd netavark-2.1.0
+mkdir -p .cargo; printf '[source.crates-io]\nreplace-with = "vendored-sources"\n[source.vendored-sources]\ndirectory = "vendor"\n' > .cargo/config.toml
+cargo build --release --offline
+install -Dm755 target/release/netavark $PKG/usr/libexec/podman/netavark
+install -Dm644 LICENSE $PKG/usr/share/licenses/netavark/LICENSE
+'''

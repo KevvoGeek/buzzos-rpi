@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Recortes
+Comment=Capturas de pantalla: recorta una zona, una ventana o la pantalla completa
+Exec=buzz-snip
+Icon=accessories-screenshot
+Categories=Utility;Graphics;
+Keywords=captura;pantalla;recorte;screenshot;
