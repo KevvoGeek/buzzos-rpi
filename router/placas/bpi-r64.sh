@@ -17,7 +17,8 @@ particiones() {
 }
 sistema() { # lo propio de la placa en la raíz: agrandar sin sfdisk, que cambiaría el sector 0
   echo bpi-r64 > $1/etc/buzzos-r64
-  sed -i 's#^ *echo ", +" | sfdisk .*#      brouter ampliar "$disk" "$num"#; /^ *partx -u/d; s/la Raspberry Pi/la placa/' $1/etc/rc.d/init.d/pi-firstboot; grep -q 'brouter ampliar' $1/etc/rc.d/init.d/pi-firstboot
+  mkdir -p $1/etc/rc.d/init.d; sed -e 's#^ *echo ", +" | sfdisk .*#      brouter ampliar "$disk" "$num"#; /^ *partx -u/d; s/la Raspberry Pi/la placa/' /mnt/lfs-pi5/etc/rc.d/init.d/pi-firstboot > $1/etc/rc.d/init.d/pi-firstboot
+  chmod 755 $1/etc/rc.d/init.d/pi-firstboot; grep -q 'brouter ampliar' $1/etc/rc.d/init.d/pi-firstboot
 }
 arranque() { # raíz, identificador, archivo de la imagen
   cat > $W/boot.txt <<X

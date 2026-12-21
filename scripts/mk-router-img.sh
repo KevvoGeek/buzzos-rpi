@@ -27,12 +27,12 @@ R=$W/raiz; mountpoint -q $W/raiz && { echo "$R está montado"; exit 1; }; mkdir 
 echo ">>> sistema $(date +%T)"; rsync -aHAX --numeric-ids --delete --delete-excluded --exclude-from=$F $LFS/ $R/
 mkdir -p $R/{tmp,var/tmp,var/log,run,proc,sys,dev,root,home,opt,etc/bpm}; chmod 1777 $R/tmp $R/var/tmp; chmod 700 $R/root
 # --- 2. lo del router, desde un repositorio de paso (dentro de la raíz, para que lo vea bpm)
-touch $R/etc/buzzos-router; mkdir -p $R/repo-r; for n in $NUEVOS $KERNEL; do f=$(ls -t $D/router/repo/$n-[0-9]*.bpk $REPO/$n-[0-9]*.bpk 2>/dev/null | head -1); [ -n "$f" ] || { echo "falta el paquete $n"; exit 1; }; cp $f $R/repo-r/; echo "  ${f##*/}"; done
+touch $R/etc/buzzos-router; mkdir -p $R/repo-r; for n in $NUEVOS $KERNEL bpm; do f=$(ls -t $D/router/repo/$n-[0-9]*.bpk $REPO/$n-[0-9]*.bpk 2>/dev/null | head -1); [ -n "$f" ] || { echo "falta el paquete $n"; exit 1; }; cp $f $R/repo-r/; echo "  ${f##*/}"; done
 $BPM repo-index $R/repo-r --name core --sign $KEY >/dev/null
 printf '[[repo]]\nname = "core"\nurl = "file:///repo-r"\n' > $R/etc/bpm.conf; cp /etc/resolv.conf $R/etc/resolv.conf
 mkdir -p $R/dev; mount --bind /dev $R/dev; mount -t proc proc $R/proc; trap 'umount $R/dev $R/proc 2>/dev/null' EXIT
 # los avisos de paquetes que «ya no están» no importan: lo quitado sobraba. El kernel va primero, para que quede uno solo
-rm -f $R/etc/buzzos-pi; chroot $R /usr/bin/bpm update >/dev/null; chroot $R /usr/bin/bpm upgrade -y; chroot $R /usr/bin/bpm install -y $NUEVOS
+rm -f $R/etc/buzzos-pi; chroot $R /usr/bin/bpm update >/dev/null; chroot $R /usr/bin/bpm upgrade -y; [ $KERNEL = linux-rpi ] || chroot $R /usr/bin/bpm install -y $KERNEL; chroot $R /usr/bin/bpm install -y $NUEVOS
 [ $P != rpi5 ] || cp -a $LFS/etc/buzzos-pi $R/etc/ 2>/dev/null || true
 FALTAN=$(cd $R; for f in $(find usr/bin usr/sbin usr/lib/pppd -type f -perm /111); do aarch64-linux-gnu-objdump -p $f 2>/dev/null | awk -v f=$f '/NEEDED/{print $2, f}'; done | while read -r l f; do [ -e usr/lib/$l ] || find usr/lib -name $l | grep -q . || echo "$f($l)"; done); [ -z "$FALTAN" ] || { echo "AVISO, sin sus bibliotecas:" $FALTAN; }
 umount $R/dev $R/proc; trap - EXIT; rm -r $R/repo-r
