@@ -18,7 +18,10 @@ pub fn domain(s: &str) -> Option<String> {
     let s = s.trim().trim_end_matches('.').to_lowercase(); let s = s.strip_prefix("*.").unwrap_or(&s);
     (s.len() <= 240 && s.contains('.') && s.parse::<std::net::IpAddr>().is_err() && s.split('.').all(|l| !l.is_empty() && l.len() <= 63 && !l.starts_with('-') && !l.ends_with('-') && l.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-' || b == b'_'))).then(|| s.to_string())
 }
+/// En routers con muy poca memoria (Redmi AC2100, 128 MiB) no hay bloqueo de anuncios: unbound va sin listas
+pub fn sin_anuncios() -> bool { Path::new("/etc/buzzos-mt7621").exists() }
 pub fn check(c: &Conf) -> Result<(), String> {
+    if sin_anuncios() && (c.anuncios.activo || c.anuncios.forzar) { return Err("Este router no tiene memoria suficiente para bloquear anuncios".into()); }
     let a = &c.anuncios; let no = |b: bool, m: String| if b { Ok(()) } else { Err(m) };
     no(a.listas.len() <= 40 && a.permitir.len() <= 5000 && a.bloquear.len() <= 5000 && a.libres.len() <= 200, "Hay demasiadas entradas".into())?;
     for l in &a.listas { no((l.url.starts_with("https://") || l.url.starts_with("http://")) && l.url.len() <= 500 && l.url.bytes().all(|b| b.is_ascii_graphic()) && l.nombre.len() <= 80 && !l.nombre.chars().any(char::is_control), format!("La dirección de la lista «{}» no es válida", l.nombre))?; }
@@ -70,10 +73,28 @@ fn parse(t: &str, block: &mut HashSet<String>, allow: &mut HashSet<String>) {
 }
 fn parents(d: &str) -> impl Iterator<Item = &str> { let mut s = Some(d); std::iter::from_fn(move || { s = s?.split_once('.').map(|x| x.1); s }) }
 fn texts(t: &[String]) -> (HashSet<String>, HashSet<String>) { let (mut b, mut ok) = (HashSet::new(), HashSet::new()); for t in t { parse(t, &mut b, &mut ok); } (b, ok) }
+/// cuántos dominios de las listas caben: sin tope salvo en equipos pequeños (el Redmi AC2100 tiene 128 MiB)
+pub fn tope(ram: u64) -> usize { if ram > 0 && ram < 384 { 20_000 } else { usize::MAX } }
+/// el tope de ahora (0 = aún sin calcular); baja a la mitad cada vez que el sistema mata a unbound por falta de memoria
+static TOPE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+static REHACER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+fn tope_ahora() -> usize { use std::sync::atomic::Ordering::Relaxed; let t = TOPE.load(Relaxed); if t > 0 { t } else { let t = tope(crate::gen::ram_mib()); TOPE.store(t, Relaxed); t } }
+/// unbound ha muerto por falta de memoria: listas más cortas (nunca menos de 2000 dominios) y rehacerlas sin volver a bajarlas
+pub fn menos(n: usize) -> usize {
+    use std::sync::atomic::Ordering::Relaxed; let t = tope_ahora(); let nuevo = if t == usize::MAX { n / 2 } else { t / 2 }.max(2000);
+    if nuevo < t { TOPE.store(nuevo, Relaxed); REHACER.store(true, Relaxed); log(format!("unbound se ha quedado sin memoria: las listas se quedan en {nuevo} dominios")); } nuevo
+}
 /// Zona de las listas y cuántos dominios corta. Un subdominio sobra si ya cae con el de arriba; lo que las propias listas permiten, fuera
 pub fn big(name: &str, b: &HashSet<String>, ok: &HashSet<String>, rec: &str) -> (String, usize) {
     let v0: Vec<&String> = b.iter().filter(|d| !ok.contains(*d)).collect(); let all: HashSet<&String> = v0.iter().copied().collect();
-    let mut v: Vec<&String> = v0.into_iter().filter(|d| !parents(d).any(|p| all.contains(&p.to_string()))).collect(); v.sort_unstable();
+    let mut v: Vec<&String> = v0.into_iter().filter(|d| !parents(d).any(|p| all.contains(&p.to_string()))).collect();
+    let cap = tope_ahora();
+    if v.len() > cap {
+        // poca RAM: unbound gasta unos 450 bytes por dominio. Se quedan los de arriba, que cortan también sus subdominios
+        eprintln!("brouter: {name}: {} dominios; con esta RAM se cargan {cap}", v.len());
+        v.sort_unstable_by(|a, b| a.matches('.').count().cmp(&b.matches('.').count()).then(a.len().cmp(&b.len())).then(a.cmp(b))); v.truncate(cap);
+    }
+    v.sort_unstable();
     let mut z = String::with_capacity(v.len() * 70 + 500); z += &crate::parental::head(name); for d in &v { crate::parental::put(&mut z, d, rec); } (z, v.len())
 }
 /// Lo puesto a mano y lo que permiten las listas («@@||»): va antes que las listas, y lo permitido gana
@@ -135,6 +156,8 @@ pub fn pause(min: u64) -> Result<(), String> {
     control(&["rpz_disable", ZONA])?; control(&["rpz_disable", MIOS])?; with(|s| s.pause = Some(Instant::now() + Duration::from_secs(min.min(1440) * 60))); Ok(())
 }
 pub fn again() { with(|s| s.again = true) }
+/// cuántos dominios hay ahora en las listas
+pub fn cargados() -> usize { with(|s| s.count) }
 pub fn clear() { with(|s| { s.hours.clear(); s.last.clear(); }) }
 
 /// unbound no arranca bien sin sus zonas: antes de la primera descarga ya vale lo puesto a mano
@@ -192,11 +215,11 @@ pub fn watch(conf: impl Fn() -> Conf) {
         std::thread::sleep(Duration::from_secs(1)); if with(|s| s.pause.is_some_and(|p| p <= Instant::now())) { let _ = pause(0); }
         let c = conf(); if !c.anuncios.activo && crate::parental::active(&c).is_empty() { done = None; continue; }
         for (n, z) in small(&c) { put_zone(&n, &z); }
-        let force = with(|s| std::mem::take(&mut s.again));
+        let force = with(|s| std::mem::take(&mut s.again)); let rehacer = REHACER.swap(false, std::sync::atomic::Ordering::Relaxed);
         let key = (c.anuncios.listas.iter().filter(|l| l.activo && c.anuncios.activo).map(|l| l.url.clone()).chain(crate::parental::cats(&c).into_iter().map(|x| x.1.to_string())).collect::<Vec<_>>(), c.anuncios.pagina);
         // cada día, entre las 3 y las 6 de la mañana (se mira la hora cada 5 minutos)
         let mut night = false; if Instant::now() >= look { look = Instant::now() + Duration::from_secs(300); night = sh(&["date", "+%H"]).ok().and_then(|h| h.trim().parse::<u32>().ok()).is_some_and(|h| (3..6).contains(&h)); if night { look = Instant::now() + Duration::from_secs(20 * 3600); } }
-        if !(force || night || done.as_ref() != Some(&key) || retry && Instant::now() >= next) { continue; }
+        if !(force || rehacer || night || done.as_ref() != Some(&key) || retry && Instant::now() >= next) { continue; }
         // recién encendido todavía no hay por dónde bajar nada
         if done.is_none() && ["-4", "-6"].iter().all(|f| sh(&["ip", f, "route", "show", "default"]).unwrap_or_default().trim().is_empty()) { continue; }
         with(|s| s.busy = true); let ok = update(&c, force || night); with(|s| s.busy = false);
@@ -213,6 +236,8 @@ pub fn demo() -> Value {
 pub mod tests {
     use super::*;
     pub fn sample() -> Conf { let mut c = Conf::default(); c.wifi.clave = "una clave larga".into(); c.equipos = vec![Equipo { mac: "aa:bb:cc:00:11:22".into(), ip: "192.168.77.10".into(), ..Default::default() }]; c.anuncios.libres = vec!["aa:bb:cc:00:11:22".into()]; c }
+    #[test]
+    fn tope_ram() { assert_eq!(tope(123), 20_000); assert_eq!(tope(0), usize::MAX); assert_eq!(tope(4096), usize::MAX); }
     #[test]
     fn listas() {
         let a = Anuncios { permitir: vec!["bien.com".into(), "www.malo.com".into()], bloquear: vec!["mio.com".into()], ..Default::default() };

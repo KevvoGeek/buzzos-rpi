@@ -9,6 +9,31 @@ fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.a
 /// Día local, contado desde 1970, y día del mes
 fn today() -> (i64, i64) { unsafe { let t = now() as _; let mut m: libc::tm = std::mem::zeroed(); libc::localtime_r(&t, &mut m); ((now() as i64 + m.tm_gmtoff as i64) / 86400, m.tm_mday as i64) } }
 
+/// Informe técnico para pegarlo cuando algo de red no va: direcciones, reglas, rutas (también las de BGP), bird y el
+/// cortafuegos de reenvío, y pings desde el router con cada origen. Sin claves: no lee la configuración
+pub fn informe(c: &crate::conf::Conf) -> String {
+    let mut o = String::new();
+    let mut run = |t: &str, a: &[&str]| { let r = Command::new("timeout").arg("8").args(a).output(); let x = r.map(|r| String::from_utf8_lossy(&r.stdout).into_owned() + &String::from_utf8_lossy(&r.stderr)).unwrap_or_else(|e| e.to_string());
+        let x: String = x.lines().take(80).collect::<Vec<_>>().join("\n"); o += &format!("### {t}\n{x}\n\n"); };
+    run("ip -6 addr", &["ip", "-6", "-br", "addr"]); run("ip -4 addr", &["ip", "-4", "-br", "addr"]);
+    run("ip -6 rule", &["ip", "-6", "rule"]); run("ip -4 rule", &["ip", "-4", "rule"]);
+    run("ip -6 route (main)", &["ip", "-6", "route"]); run("ip -6 route (BGP)", &["ip", "-6", "route", "show", "table", crate::bgp::TABLE]);
+    run("ip -4 route (main)", &["ip", "-4", "route"]); run("ip -4 route (BGP)", &["ip", "-4", "route", "show", "table", crate::bgp::TABLE]);
+    run("túneles", &["ip", "-d", "link", "show", "type", "gre"]);
+    run("bird: sesiones", &["birdc", "-s", "/run/bird/bird.ctl", "show", "protocols"]); run("bird: ruta por defecto v6", &["birdc", "-s", "/run/bird/bird.ctl", "show", "route", "for", "::/0", "all"]);
+    run("sysctl", &["sh", "-c", "for k in net.ipv6.conf.all.forwarding net.ipv6.conf.wan.accept_ra net.ipv6.conf.wan.forwarding net.ipv6.conf.br0.accept_ra; do printf '%s = ' $k; cat /proc/sys/$(echo $k | tr . /); done"]);
+    run("cortafuegos: reenvío", &["nft", "list", "chain", "inet", "brouter", "reenvio"]);
+    let casa6 = crate::bgp::casa(c).1.map(|a| a.split('/').next().unwrap_or("").to_string());
+    for v in c.bgp.vecinos.iter().filter(|v| c.bgp.activo && v.activo && !v.mia6.is_empty()) { let a = v.mia6.split('/').next().unwrap_or(""); run(&format!("ping desde el túnel «{}» ({a})", v.nombre), &["ping", "-6", "-c", "2", "-W", "2", "-I", a, "2606:4700:4700::1111"]); }
+    if let Some(a) = casa6.filter(|a| !a.is_empty()) { run(&format!("ping desde casa ({a})"), &["ping", "-6", "-c", "2", "-W", "2", "-I", &a, "2606:4700:4700::1111"]); }
+    o
+}
+/// ¿Se resuelve el nombre en menos de «seg» segundos? Lo hace brouter mismo: en el AC2100 no hay getent
+fn resuelve(n: &str, seg: u64) -> bool {
+    let (tx, rx) = std::sync::mpsc::channel(); let n = format!("{n}:443");
+    std::thread::spawn(move || { use std::net::ToSocketAddrs; let _ = tx.send(n.to_socket_addrs().is_ok_and(|mut a| a.any(|x| x.is_ipv4()))); });
+    rx.recv_timeout(std::time::Duration::from_secs(seg)).unwrap_or(false)
+}
 pub fn check(c: &Conf) -> Result<(), String> {
     let v = &c.vigilar; let no = |b: bool, m: &str| if b { Ok(()) } else { Err(m.to_string()) };
     no(v.aprobados.len() <= 2000 && v.aprobados.iter().all(|m| mac(m)), "Hay un equipo permitido que no es válido")?;
@@ -135,12 +160,13 @@ fn wifi_event(l: &str) -> Option<(String, &'static str)> {
     let l = l.trim(); let l = if l.starts_with('<') { l.split_once('>')?.1 } else { l }; let mut w = l.split_whitespace(); let q = match w.next()? { "AP-STA-CONNECTED" => "entra", "AP-STA-DISCONNECTED" => "sale", "AP-STA-POSSIBLE-PSK-MISMATCH" => "clave", _ => return None }; let m = w.next()?.to_lowercase(); mac(&m).then_some((m, q))
 }
 /// Escucha a hostapd por su canal de control: quién entra al Wi-Fi y quién no puede. Solo en memoria
-pub fn wifi_watch(get: impl Fn() -> Conf) {
+/// `second`: la segunda antena (la de 2,4 GHz de los routers de doble banda)
+pub fn wifi_watch(second: bool, get: impl Fn() -> Conf) {
     use std::os::unix::net::UnixDatagram;
-    let me = format!("{}/wifi.sock", crate::apply::RUN); let mut buf = [0u8; 4096];
+    let me = format!("{}/wifi{}.sock", crate::apply::RUN, if second { "2" } else { "" }); let mut buf = [0u8; 4096];
     loop {
-        std::thread::sleep(Duration::from_secs(2)); let c = get(); if !c.wifi.activo { continue; } let _ = std::fs::remove_file(&me);
-        let Ok(s) = UnixDatagram::bind(&me) else { continue }; let _ = s.set_read_timeout(Some(Duration::from_secs(20))); if s.connect(format!("/run/hostapd/{}", c.wifi.puerto)).is_err() || s.send(b"ATTACH").is_err() { continue; }
+        std::thread::sleep(Duration::from_secs(2)); let c = get(); let port = if second { c.wifi.puerto2.clone() } else { c.wifi.puerto.clone() }; if !c.wifi.activo || port.is_empty() { continue; } let _ = std::fs::remove_file(&me);
+        let Ok(s) = UnixDatagram::bind(&me) else { continue }; let _ = s.set_read_timeout(Some(Duration::from_secs(20))); if s.connect(format!("/run/hostapd/{port}")).is_err() || s.send(b"ATTACH").is_err() { continue; }
         let mut quiet = 0;
         loop { match s.recv(&mut buf) {
             Ok(n) => { quiet = 0; if let Some((m, q)) = wifi_event(&String::from_utf8_lossy(&buf[..n])) { with(|s| { s.wifi.push((now(), m, q.into())); let n = s.wifi.len(); if n > 200 { s.wifi.drain(..n - 200); } }); } }
@@ -198,7 +224,7 @@ pub fn diagnose(c: &Conf, demo: bool) -> Value {
     let ok: Vec<u64> = t.iter().flatten().copied().collect(); let lost = 10 - ok.len(); let ms = ok.iter().sum::<u64>() / ok.len().max(1) as u64;
     if ok.is_empty() { v.push(("Internet", "mal", "No se llega a ningún sitio: la avería está en la operadora o en su router. Reinícialo y, si sigue igual, llámales".into())); return end(v); }
     v.push(("Internet", if lost > 0 || ms > 250 { "ojo" } else { "bien" }, if lost > 0 { format!("Va, pero se pierden {lost} de cada 10 intentos") } else if ms > 250 { format!("Va, pero muy lento: tarda {ms} ms") } else { format!("Funciona, tarda {ms} ms") }));
-    let s = Instant::now(); let dns = sh(&["timeout", "8", "getent", "ahostsv4", "www.wikipedia.org"]).is_ok_and(|t| !t.trim().is_empty());
+    let s = Instant::now(); let dns = resuelve("www.wikipedia.org", 8);
     if !dns { let old = now() < 1_797_811_200; v.push(("DNS", "mal", if old { "La hora del router está mal y así los nombres no se pueden comprobar: espera unos minutos a que se ponga en hora" } else { "Los nombres no se resuelven: reinicia el router. Si sigue, la operadora puede estar cortando el DNS" }.into())); return end(v); } v.push(("DNS", "bien", format!("Los nombres se resuelven en {} ms", s.elapsed().as_millis())));
     let web = ["https://www.wikipedia.org/", "https://www.debian.org/"].iter().any(|u| sh(&["curl", "-sS", "-o", "/dev/null", "-m", "8", u]).is_ok()); v.push(("Webs", if web { "bien" } else { "mal" }, if web { "Se abren bien" } else { "Hay conexión, pero las webs no se abren: puede haber una página de la operadora pidiendo algo, o un MTU demasiado grande" }.into()));
     if c.ipv6.modo != Modo6::No { let six = reach("[2606:4700:4700::1111]:443").is_some(); v.push(("IPv6", "bien", if six { "Funciona" } else { "Tu operadora no lo da, o no está puesto. No hace falta para navegar" }.into())); }

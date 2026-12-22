@@ -1,7 +1,8 @@
 //! BGP: de la configuración a Pathvector, que escribe y comprueba la de BIRD. Los cambios se cargan sin cortar las sesiones
 use crate::{apply::{has, log, sh, RUN, VAR}, conf::*};
 use serde::Serialize;
-use std::{fmt::Write, net::IpAddr, path::Path, process::{Command, Stdio}};
+use serde_json::{json, Value};
+use std::{fmt::Write, net::{IpAddr, Ipv4Addr}, path::Path, process::{Command, Stdio}, time::{Duration, Instant}};
 
 pub const SOCK: &str = "/run/bird/bird.ctl";
 /// Tabla del kernel de las rutas BGP cuando hay túneles o la casa usa mis prefijos: solo la usa lo que sale desde mis prefijos,
@@ -188,6 +189,40 @@ fn parse(t: &str) -> Vec<Sesion> {
     v
 }
 
+/// El identificador del túnel en el panel del proveedor: vale el UUID o el enlace de la consola
+pub fn aviso_id(s: &str) -> String { s.split('/').map(str::trim).find(|p| p.len() == 36 && p.bytes().filter(|b| *b == b'-').count() == 4 && p.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')).unwrap_or("").to_ascii_lowercase() }
+fn avisa(v: &Vecino, asn: u32, ip: Ipv4Addr) -> Result<bool, String> {
+    // la de casa detrás de otro router no le sirve a Lagrange: tiene que ser la que se ve desde fuera
+    if !crate::ddns::public(ip) { return Err(format!("{ip} no es una IP pública")); }
+    let base = if cfg!(test) { std::env::var("PRUEBA_LAGRANGE").unwrap_or_default() } else { String::new() }; let api = format!("{}/api/v1/bgptunnel/{}", if base.is_empty() { "https://lagrange.cloud" } else { &base }, aviso_id(&v.aviso_id)); let auth = ("header", format!("Authorization: Bearer {}", v.aviso_token));
+    let err = |e: String| if e.contains("rechazado") { "Lagrange no acepta el token: puede que haya caducado. Pon uno nuevo en BGP → Vecinos".to_string() } else { e };
+    let cur: Value = serde_json::from_str(&crate::ddns::curl(&[("url", api.clone()), auth.clone()]).map_err(err)?).unwrap_or_default();
+    if cur["remoteAddress"].as_str() == Some(&ip.to_string()) { return Ok(false); }
+    // lo demás se manda como está, para no cambiar sin querer la tabla completa o la ruta por defecto
+    let b = json!({ "asn": cur["asn"].as_u64().unwrap_or(asn as u64), "remoteAddress": ip.to_string(), "full": cur["full"].as_bool().unwrap_or(true), "default": cur["default"].as_bool().unwrap_or(false) });
+    let r: Value = serde_json::from_str(&crate::ddns::curl(&[("url", api), auth, ("request", "PATCH".into()), ("header", "Content-Type: application/json".into()), ("data-raw", b.to_string())]).map_err(err)?).unwrap_or_default();
+    if r["remoteAddress"].as_str() == Some(&ip.to_string()) { Ok(true) } else { Err("Lagrange no ha guardado la IP nueva".into()) }
+}
+/// Mira la IP de casa cada pocos segundos (y la que se ve desde fuera cada diez minutos) y se la dice a los proveedores
+/// que lo necesitan. Un fallo se reintenta cada vez más tarde, hasta una hora
+pub fn watch(get: impl Fn() -> (Conf, String)) {
+    let mut st: std::collections::HashMap<String, (String, Instant, u64, Option<Ipv4Addr>)> = Default::default(); let mut look = Instant::now(); // st: vecino → (WAN con la que se avisó, hasta cuándo no repetir, espera tras un fallo, IP avisada)
+    loop {
+        std::thread::sleep(Duration::from_secs(5)); let (c, wan) = get();
+        let l: Vec<&Vecino> = c.bgp.vecinos.iter().filter(|v| c.bgp.activo && v.activo && v.tunel == TunBgp::Gre && v.aviso == AvisoIp::Lagrange && v.local.is_empty() && !v.aviso_token.is_empty()).collect();
+        if l.is_empty() || wan.is_empty() { st.clear(); continue; }
+        let key = |v: &Vecino| format!("{}|{}|{}", v.nombre, aviso_id(&v.aviso_id), v.aviso_token.len());
+        if l.iter().all(|v| st.get(&key(v)).is_some_and(|x| (x.0 == wan || x.0.is_empty()) && Instant::now() < x.1)) && Instant::now() < look { continue; }
+        look = Instant::now() + Duration::from_secs(600); let Ok(ip) = crate::ddns::address(&wan) else { continue };
+        for v in l {
+            let k = key(v); let e = st.entry(k).or_insert((String::new(), Instant::now(), 60, None)); if ((e.0 == wan && e.3 == Some(ip)) || e.0.is_empty()) && Instant::now() < e.1 { continue; }
+            match avisa(v, c.bgp.asn, ip) {
+                Ok(ch) => { if ch { log(&format!("bgp: {} sabe ya mi IP nueva {ip}", v.nombre)); crate::vigila::add("bgp", format!("Tu IP de internet ha cambiado a {ip}: ya se la he dicho a Lagrange para el túnel «{}»", v.nombre)); } *e = (wan.clone(), Instant::now() + Duration::from_secs(3600), 60, Some(ip)); }
+                Err(m) => { log(&format!("bgp: aviso a {}: {m}", v.nombre)); if e.2 == 60 { crate::vigila::add("bgp", format!("No he podido decirle a Lagrange tu IP nueva ({ip}) para «{}»: {m}", v.nombre)); } e.0.clear(); e.1 = Instant::now() + Duration::from_secs(e.2); e.2 = (e.2 * 2).min(3600); }
+            }
+        }
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -210,5 +245,25 @@ mod tests {
     fn sesiones() {
         let v = parse("BIRD 2.20 ready.\nName       Proto      Table      State  Since         Info\nkernel4    Kernel     master4    up     10:00:00.000\n  Routes:         3 imported, 9 exported, 0 preferred\nOPERADOR_AS65510_v4 BGP ---      up     10:01:02.000  Established\n  Description:    Operador\n  BGP state:          Established\n    Neighbor address: 203.0.113.1\n    Neighbor AS:      65510\n  Channel ipv4\n    Routes:         12 imported, 1 exported, 11 preferred\nOTRO BGP --- start 10:00:00 Connect\n");
         assert_eq!(v.len(), 2); assert_eq!((v[0].nombre.as_str(), v[0].arriba, v[0].recibidas, v[0].anunciadas, v[0].ip.as_str()), ("Operador", true, 12, 1, "203.0.113.1")); assert!(!v[1].arriba);
+    }
+}
+#[cfg(test)]
+mod prueba_aviso {
+    use super::*;
+    #[test]
+    fn lagrange() {
+        let u = "f6a92eea-391c-4507-a7d6-b6e180c4f690"; assert_eq!(aviso_id(u), u); assert_eq!(aviso_id(&format!("https://lagrange.cloud/console/tunnel/{}/view", u.to_uppercase())), u); assert_eq!(aviso_id("nada"), "");
+        let mut c = crate::conf::Conf::default(); c.wifi.clave = "una clave larga".into(); c.bgp.activo = true; c.bgp.asn = 219315; c.bgp.id = "10.183.186.2".into(); c.bgp.prefijos = vec!["2a06:9801:7d5::/48".into()];
+        c.bgp.vecinos.push(Vecino { activo: true, nombre: "lagrange".into(), asn: 209735, ip: "10.183.186.1".into(), ip6: "fd:29dd::1".into(), mia: "10.183.186.2/30".into(), mia6: "fd:29dd::2/64".into(), tunel: TunBgp::Gre, remoto: "62.164.141.10".into(), aviso: AvisoIp::Lagrange, aviso_id: u.into(), aviso_token: "abc/DEF+123==".into(), ..Default::default() });
+        check(&c).unwrap();
+        let bad = |f: &dyn Fn(&mut Vecino)| { let mut d = c.clone(); f(&mut d.bgp.vecinos[0]); assert!(check(&d).is_err()); };
+        bad(&|v| v.local = "198.51.100.97".into()); bad(&|v| v.aviso_token.clear()); bad(&|v| v.aviso_id = "x".into()); bad(&|v| v.tunel = TunBgp::Wireguard);
+    }
+    #[test]
+    #[ignore]
+    fn lagrange_http() {
+        let v = Vecino { aviso_id: "f6a92eea-391c-4507-a7d6-b6e180c4f690".into(), aviso_token: "abc/DEF+123==".into(), ..Default::default() }; let ip: Ipv4Addr = "198.51.100.50".parse().unwrap();
+        assert_eq!(avisa(&v, 219315, ip), Ok(true)); assert_eq!(avisa(&v, 219315, ip), Ok(false));
+        let mut w = v.clone(); w.aviso_token = "otro".into(); assert!(avisa(&w, 219315, "198.51.100.51".parse().unwrap()).unwrap_err().contains("caducado"));
     }
 }

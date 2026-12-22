@@ -11,7 +11,7 @@ const SIN_ACELERAR: &str = "0x5a";
 
 /// Interfaces físicas por las que pasa el tráfico: la de internet y las de la red de casa (puertos y Wi-Fi)
 fn devices(c: &Conf) -> Vec<String> {
-    let mut v = vec![c.wan_link()]; v.extend(c.members()); if c.wifi.activo { v.push(c.wifi.puerto.clone()); }
+    let mut v = vec![c.wan_link()]; v.extend(c.members()); v.extend(c.radios());
     let mut seen = std::collections::HashSet::new(); v.retain(|d| !d.is_empty() && seen.insert(d.clone())); v
 }
 

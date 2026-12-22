@@ -39,7 +39,7 @@ fn default_arch() -> String { "x86_64".into() }
 /// Arquitectura de los paquetes que se crean y que se aceptan: la del sistema (BPM_ARCH la cambia al empaquetar para
 /// otra, p. ej. en el PC que prepara la imagen de la Raspberry Pi). «any»: datos sin binarios, valen en todas
 pub fn host_arch() -> String {
-    std::env::var("BPM_ARCH").ok().filter(|a| !a.is_empty()).unwrap_or_else(|| std::env::consts::ARCH.to_string())
+    std::env::var("BPM_ARCH").ok().filter(|a| !a.is_empty()).unwrap_or_else(|| match std::env::consts::ARCH { "mips" if cfg!(target_endian = "little") => "mipsel".into(), a => a.to_string() })
 }
 pub fn arch_ok(a: &str) -> bool { a.is_empty() || a == "any" || a == host_arch() }
 

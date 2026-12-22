@@ -19,8 +19,8 @@ fn cookie(r: &Request) -> String { head(r, "Cookie").split(';').find_map(|c| c.t
 fn known(n: &str, dominio: &str) -> bool { n.parse::<std::net::Ipv4Addr>().is_ok() || n.starts_with('[') || n == "router" || n == "localhost" || n == format!("router.{dominio}") }
 
 /// Las claves no salen del router: la web recibe «» y, si devuelve «», se conserva la que había
-fn hide(mut c: Conf) -> Conf { c.wifi.clave.clear(); c.wan.clave.clear(); c.ddns.clave.clear(); c.vigilar.clave.clear(); c.bgp.vecinos.iter_mut().for_each(|v| v.clave.clear()); c }
-fn keep(mut n: Conf, old: &Conf) -> Conf { if n.wifi.clave.is_empty() { n.wifi.clave = old.wifi.clave.clone(); } if n.vigilar.clave.is_empty() && n.vigilar.envio == old.vigilar.envio { n.vigilar.clave = old.vigilar.clave.clone(); } if n.ddns.clave.is_empty() { n.ddns.clave = old.ddns.clave.clone(); } if n.wan.clave.is_empty() { n.wan.clave = old.wan.clave.clone(); } for v in n.bgp.vecinos.iter_mut().filter(|v| v.clave.is_empty()) { if let Some(o) = old.bgp.vecinos.iter().find(|o| o.ip == v.ip) { v.clave = o.clave.clone(); } } n }
+fn hide(mut c: Conf) -> Conf { c.wifi.clave.clear(); c.wan.clave.clear(); c.ddns.clave.clear(); c.vigilar.clave.clear(); c.bgp.vecinos.iter_mut().for_each(|v| { v.clave.clear(); v.aviso_token.clear(); }); c }
+fn keep(mut n: Conf, old: &Conf) -> Conf { if n.wifi.clave.is_empty() { n.wifi.clave = old.wifi.clave.clone(); } if n.vigilar.clave.is_empty() && n.vigilar.envio == old.vigilar.envio { n.vigilar.clave = old.vigilar.clave.clone(); } if n.ddns.clave.is_empty() { n.ddns.clave = old.ddns.clave.clone(); } if n.wan.clave.is_empty() { n.wan.clave = old.wan.clave.clone(); } for v in n.bgp.vecinos.iter_mut().filter(|v| v.clave.is_empty()) { if let Some(o) = old.bgp.vecinos.iter().find(|o| o.ip == v.ip) { v.clave = o.clave.clone(); } } for v in n.bgp.vecinos.iter_mut().filter(|v| v.aviso_token.is_empty()) { if let Some(o) = old.bgp.vecinos.iter().find(|o| o.nombre == v.nombre) { v.aviso_token = o.aviso_token.clone(); } } n }
 
 impl Ctx {
     fn save(&self, c: &Conf) -> Result<(), String> { crate::write(&self.dir.join("router.toml"), &toml::to_string(c).map_err(|e| e.to_string())?, 0o600) }
@@ -45,7 +45,11 @@ impl Ctx {
     /// Si la antena no arranca en 5 GHz (canal no permitido, zona…), pasa a 2,4: sin Wi-Fi nadie podría entrar a arreglarlo
     fn rescue(&self) {
         if !crate::apply::AP_FAIL.swap(false, std::sync::atomic::Ordering::Relaxed) { return; }
-        let _b = self.back.lock().unwrap(); let mut c = self.conf.lock().unwrap(); if c.wifi.banda != 5 || !crate::apply::has(&c.wifi.puerto) { return; }
+        let _b = self.back.lock().unwrap(); let mut c = self.conf.lock().unwrap();
+        // lo primero, la red de invitados: hay antenas que no pueden con dos redes, y sin ella la de casa vuelve
+        if c.invitados.activo { let mut n = c.clone(); n.invitados.activo = false; let t = "El Wi-Fi no arrancaba con la red de invitados puesta: la he apagado para que vuelva la de casa"; eprintln!("brouter: {t}"); crate::vigila::add("wifi", t);
+            match (self.apply)(&n) { Ok(()) => { *c = n; if _b.is_none() { let _ = self.save(&c); } } Err(e) => eprintln!("brouter: {e}") } return; }
+        if c.wifi.banda != 5 || !crate::apply::has(&c.wifi.puerto) { return; }
         // primero otro canal: hay antenas y países que no dejan usar los altos
         let mut n = c.clone(); let t = if c.wifi.canal > 48 { n.wifi.canal = 36; "El Wi-Fi no arrancaba en ese canal de 5 GHz: se ha pasado al 36" } else { (n.wifi.banda, n.wifi.canal) = (2, 6); "El Wi-Fi no arrancaba en 5 GHz: se ha pasado a 2,4 GHz" }; eprintln!("brouter: {t}"); crate::vigila::add("wifi", t);
         match (self.apply)(&n) { Ok(()) => { *c = n; if _b.is_none() { let _ = self.save(&c); } } Err(e) => eprintln!("brouter: {e}") }
@@ -62,7 +66,8 @@ impl Ctx {
         let s = |k: &str| body[k].as_str().unwrap_or("").to_string(); let e = |r: Result<(), String>| r.map(|_| json!({})).map_err(|e| (400, e));
         match (m, p) {
             (Method::Get, "estado") => { let mut e = stat::estado(&self.conf.lock().unwrap(), self.demo); e.pendiente = self.back.lock().unwrap().as_ref().map(|b| b.1.saturating_duration_since(Instant::now()).as_secs()); let mut v = serde_json::to_value(e).unwrap(); // tras una actualización, las páginas que estaban abiertas se recargan solas
-                v["web"] = { use std::hash::{Hash, Hasher}; let mut h = std::hash::DefaultHasher::new(); for f in FILES { f.2.hash(&mut h); } format!("{:x}", h.finish()) }.into(); v["vigila"] = crate::vigila::brief(&self.conf.lock().unwrap(), self.demo); Ok(v) }
+                v["web"] = { use std::hash::{Hash, Hasher}; let mut h = std::hash::DefaultHasher::new(); for f in FILES { f.2.hash(&mut h); } format!("{:x}", h.finish()) }.into(); v["vigila"] = crate::vigila::brief(&self.conf.lock().unwrap(), self.demo); v["sin_anuncios"] = crate::anuncios::sin_anuncios().into(); v["portal"] = crate::portal::instalado().into(); v["invitados"] = crate::portal::cuantos().into(); v["publica"] = crate::ddns::publica().map(|i| i.to_string()).unwrap_or_default().into(); Ok(v) }
+            (Method::Get, "informe") => Ok(crate::vigila::informe(&self.conf.lock().unwrap()).into()),
             (Method::Get, "conf") => Ok(serde_json::to_value(hide(self.conf.lock().unwrap().clone())).unwrap()),
             (Method::Get, "rutas") => Ok(stat::rutas(self.demo)),
             (Method::Get, "bgp") => Ok(serde_json::to_value(if self.demo { vec![] } else { crate::bgp::sesiones() }).unwrap()),

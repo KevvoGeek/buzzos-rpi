@@ -19,9 +19,23 @@ pub fn curl(opts: &[(&str, String)]) -> Result<String, String> {
 }
 pub fn public(i: Ipv4Addr) -> bool { let o = i.octets(); !(i.is_private() || i.is_loopback() || i.is_link_local() || i.is_unspecified() || (o[0] == 100 && o[1] & 0xc0 == 64)) }
 /// La de la conexión si es pública; si hay otro router delante, la que se ve desde fuera
-fn address(wan: &str) -> Result<Ipv4Addr, String> {
+pub fn address(wan: &str) -> Result<Ipv4Addr, String> {
     if let Some(i) = wan.split('/').next().and_then(|a| a.parse().ok()).filter(|i| public(*i)) { return Ok(i); }
     curl(&[("url", "https://1.1.1.1/cdn-cgi/trace".into())])?.lines().find_map(|l| l.strip_prefix("ip=")?.parse().ok()).ok_or_else(|| "No se ha podido saber la IP pública".into())
+}
+/// La IP pública de ahora (la que se ve desde fuera), para el Resumen: con otro router delante no es la del WAN
+static PUBLICA: std::sync::Mutex<(String, Option<Ipv4Addr>)> = std::sync::Mutex::new((String::new(), None));
+pub fn publica() -> Option<Ipv4Addr> { PUBLICA.lock().unwrap_or_else(|e| e.into_inner()).1 }
+/// Se vuelve a mirar al cambiar el WAN y cada 10 minutos (cada minuto mientras no se sepa)
+pub fn watch_publica(wan: impl Fn() -> String) {
+    let mut next = std::time::Instant::now();
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(5)); let w = wan(); let (old, known) = { let p = PUBLICA.lock().unwrap_or_else(|e| e.into_inner()); (p.0.clone(), p.1.is_some()) };
+        if w == old && std::time::Instant::now() < next { continue; }
+        let ip = if w.is_empty() { None } else { address(&w).ok() };
+        let keep = ip.is_none() && w == old && known; if !keep { *PUBLICA.lock().unwrap_or_else(|e| e.into_inner()) = (w, ip); }
+        next = std::time::Instant::now() + std::time::Duration::from_secs(if ip.is_some() { 600 } else { 60 });
+    }
 }
 /// Lo que contestan los servicios con el protocolo de DynDNS
 fn dyn2(r: &str) -> Result<(), String> { match r.split_whitespace().next().unwrap_or("") { "good" | "nochg" => Ok(()), "badauth" => Err("El servicio dice que el usuario o la clave no valen".into()), "nohost" | "notfqdn" => Err("El servicio no conoce ese nombre".into()), "abuse" => Err("El servicio ha bloqueado ese nombre".into()), _ => Err("El servicio no ha aceptado el cambio".into()) } }

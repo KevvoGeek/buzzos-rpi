@@ -1,0 +1,21 @@
+--- a/pkg/process/process.go	2023-06-11 09:00:56.000000000 +0200
++++ b/pkg/process/process.go	2026-12-22 12:17:41.055679560 +0100
+@@ -52,15 +52,15 @@
+ 		}
+ 		return "standard"
+ 	} else if len(split) == 3 {
+-		firstPart, err := strconv.Atoi(split[0])
++		firstPart, err := strconv.ParseInt(split[0], 10, 64)
+ 		if err != nil {
+ 			return ""
+ 		}
+-		secondPart, err := strconv.Atoi(split[1])
++		secondPart, err := strconv.ParseInt(split[1], 10, 64)
+ 		if err != nil {
+ 			return ""
+ 		}
+-		thirdPart, err := strconv.Atoi(split[2])
++		thirdPart, err := strconv.ParseInt(split[2], 10, 64)
+ 		if err != nil {
+ 			return ""
+ 		}

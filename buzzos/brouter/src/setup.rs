@@ -17,6 +17,16 @@ fn board(compatible: &str, c: &mut Conf) {
     if compatible.split('\0').any(|x| x == "bananapi,bpi-r64") {
         // MT7622: un puerto WAN y cuatro LAN de verdad; su Wi-Fi integrado es de 2,4 GHz
         c.wan.puerto = "wan".into(); c.lan.modo = LanMode::Puertos; c.lan.puertos = (0..4).map(|i| format!("lan{i}")).collect(); (c.wifi.banda, c.wifi.canal) = (2, 6);
+    } else if compatible.split('\0').any(|x| x == "xiaomi,redmi-router-ac2100") {
+        // MT7621: «wan» y tres de casa; dos antenas, MT7615 en 5 GHz y MT7603 en 2,4 GHz, con la misma red
+        c.wan.puerto = "wan".into(); c.lan.modo = LanMode::Puertos; c.lan.puertos = (1..4).map(|i| format!("lan{i}")).collect(); (c.wifi.banda, c.wifi.canal) = (5, 36);
+        // 128 MiB: unbound a pelo, sin listas de anuncios
+        (c.anuncios.activo, c.anuncios.forzar) = (false, false);
+        let r = crate::antena::list(false); if let Some(a) = r.iter().find(|a| a.tiene5) { (c.wifi.puerto, c.wifi.mac) = (a.puerto.clone(), a.mac.clone()); }
+        if let Some(b) = r.iter().find(|a| a.puerto != c.wifi.puerto) { c.wifi.puerto2 = b.puerto.clone(); }
+    } else if compatible.split('\0').any(|x| x == "mti,malta") {
+        // la placa MIPS de QEMU, para probar la imagen del MT7621: como un PC
+        pc(&wired(), false, c);
     } else if pi5(compatible) {
         // con un HAT de red (Radxa Dual 2.5G…): el puerto de la Pi (eth0) trae internet y los del HAT son la casa, con el Wi-Fi
         let w = wired(); if w.first().map(String::as_str) == Some("eth0") { pc(&w, true, c); }
@@ -150,5 +160,17 @@ mod tests {
         let (mut a, b) = (fresh(), fresh()); check(&a).unwrap(); assert!(a.wifi.clave != b.wifi.clave && !a.listo); assert!(screen(&a, "").contains(&a.wifi.clave));
         let mut r = Conf { wifi: a.wifi.clone(), ..Default::default() }; board("bananapi,bpi-r64\0mediatek,mt7622\0", &mut r); check(&r).unwrap(); assert_eq!((r.wan_if().as_str(), r.members().len()), ("wan", 4));
         a.listo = true; assert!(!screen(&a, "1.2.3.4").contains(&a.wifi.clave)); a.wifi.ssid = "a;b".into(); a.wifi.clave = "x:12345678".into(); assert_eq!(wifi_text(&a), "WIFI:T:WPA;S:a\\;b;P:x\\:12345678;;"); assert!(qr("hola").len() >= 21);
+    }
+}
+#[cfg(test)]
+mod prueba_ac2100 {
+    use super::*;
+    #[test]
+    fn redmi_ac2100() {
+        let mut c = fresh(); board("xiaomi,redmi-router-ac2100\0mediatek,mt7621-soc\0", &mut c); c.wifi.puerto2 = "wlan1".into(); check(&c).unwrap(); assert!(!c.anuncios.activo && !c.anuncios.forzar);
+        assert_eq!((c.wan_if().as_str(), c.members(), c.radios()), ("wan", vec!["lan1".to_string(), "lan2".into(), "lan3".into()], vec!["wlan0".to_string(), "wlan1".into()]));
+        let h2 = crate::gen::hostapd2(&c).unwrap(); assert!(h2.contains("interface=wlan1") && h2.contains("hw_mode=g") && h2.contains("channel=6") && h2.contains("bridge=br0"));
+        assert!(crate::gen::hostapd(&c).contains("hw_mode=a")); let mut d = c.clone(); d.wifi.puerto2 = "wlan0".into(); assert!(check(&d).is_err());
+        d.wifi.puerto2 = "lan1".into(); assert!(check(&d).is_err());
     }
 }

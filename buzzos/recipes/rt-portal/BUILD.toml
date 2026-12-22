@@ -1,0 +1,8 @@
+name = "rt-portal"
+version = "1.0"
+description = "Portal cautivo: Los invitados aceptan tus condiciones antes de navegar"
+license = "MIT"
+depends = ["brouter"]
+build = '''
+install -Dm644 $RECIPE/portal.toml $PKG/usr/share/brouter/complementos/portal.toml
+'''

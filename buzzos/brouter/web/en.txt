@@ -827,3 +827,42 @@ Falta la IP pública de «{}» (la de su lado del GRE)	The public IP of «{}» i
 Tu IP pública para «{}» no es válida	Your public IP for «{}» is not valid
 El servidor de «{}» va con su puerto: ejemplo.net:51820	The server of «{}» needs its port: ejemplo.net:51820
 El MTU de «{}» va de 1280 a 1500	The MTU of «{}» goes from 1280 to 1500
+Cuando cambie mi IP de internet	When my internet IP changes
+No avisar (la cambio yo)	Don't notify (I change it myself)
+Decírsela a Lagrange	Tell Lagrange
+Túnel en Lagrange (enlace de la consola o su identificador)	Lagrange tunnel (console link or its ID)
+Token de Lagrange (vacío: no se cambia)	Lagrange token (empty: unchanged)
+Deja vacía «Mi IP pública»: el router usa la de internet y, cuando cambia, se la dice a Lagrange y te avisa. El token no sale del router.	Leave "My public IP" empty: the router uses the internet one and, when it changes, tells Lagrange and alerts you. The token never leaves the router.
+Tu IP de internet ha cambiado a {}: ya se la he dicho a Lagrange para el túnel «{}»	Your internet IP changed to {}: Lagrange has been told for tunnel "{}"
+No he podido decirle a Lagrange tu IP nueva ({}) para «{}»: {}	Couldn't tell Lagrange your new IP ({}) for "{}": {}
+Lagrange no acepta el token: puede que haya caducado. Pon uno nuevo en BGP → Vecinos	Lagrange rejects the token: it may have expired. Set a new one in BGP → Neighbours
+Lagrange no ha guardado la IP nueva	Lagrange didn't save the new IP
+La otra antena emite la misma red en 2,4 GHz	The other radio broadcasts the same network on 2.4 GHz
+Canal de 2,4 GHz	2.4 GHz channel
+La segunda antena (	The second radio (
+La segunda antena Wi-Fi no es válida	The second Wi-Fi radio is not valid
+Hay otro router delante: este tiene la	There is another router in front: this one has
+Este router no tiene memoria suficiente para bloquear anuncios	This router does not have enough memory to block ads
+Invitados	Guests
+Red de invitados	Guest network
+Otra red Wi-Fi solo con internet: desde ella no se ve la casa ni el router	A separate Wi-Fi with internet only: it cannot see your home or the router
+Vacía: red abierta, sin contraseña	Empty: open network, no password
+IP del router en esa red	Router IP on that network
+Siempre una /24 distinta de la de casa	Always a /24 different from the home one
+Portal cautivo	Captive portal
+dentro ahora	connected now
+Antes de navegar, cada invitado tiene que aceptar tus condiciones	Before browsing, each guest must accept your terms
+El acceso dura	Access lasts
+Después se le vuelven a pedir	After that they are asked again
+Condiciones	Terms
+Para que acepten unas condiciones antes de navegar, instala «Portal cautivo» en la Tienda.	To make guests accept terms before browsing, install “Captive portal” from the Store.
+1 hora	1 hour
+4 horas	4 hours
+12 horas	12 hours
+1 día	1 day
+3 días	3 days
+1 semana	1 week
+30 días	30 days
+Informe técnico	Technical report
+Preparando el informe…	Preparing the report…
+Copiar	Copy

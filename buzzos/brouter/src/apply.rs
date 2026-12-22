@@ -60,7 +60,7 @@ impl Super {
     /// Vuelve a lanzar lo que se haya caído, cada vez con más calma si no aguanta
     pub fn tend(&self) {
         for (k, p) in self.all.lock().unwrap().iter_mut() {
-            if let Some(c) = &mut p.child { match c.try_wait() { Ok(None) => { if p.since.elapsed().as_secs() > 60 { p.wait = 1; p.fails = 0; } continue; } Ok(Some(s)) => { log(format!("{k} se ha cerrado ({s})")); p.child = None; p.since = Instant::now(); p.fails += 1; if k == "hostapd" && p.fails == 3 { AP_FAIL.store(true, std::sync::atomic::Ordering::Relaxed); } } Err(_) => continue } }
+            if let Some(c) = &mut p.child { match c.try_wait() { Ok(None) => { if p.since.elapsed().as_secs() > 60 { p.wait = 1; p.fails = 0; } continue; } Ok(Some(s)) => { log(format!("{k} se ha cerrado ({s})")); if k == "unbound" && std::os::unix::process::ExitStatusExt::signal(&s) == Some(9) { crate::anuncios::menos(crate::anuncios::cargados()); } p.child = None; p.since = Instant::now(); p.fails += 1; if k == "hostapd" && p.fails == 3 { AP_FAIL.store(true, std::sync::atomic::Ordering::Relaxed); } } Err(_) => continue } }
             if p.since.elapsed().as_secs() >= p.wait { p.wait = (p.wait * 2).min(30); p.since = Instant::now(); p.child = spawn(&p.prog); }
         }
     }
@@ -73,7 +73,10 @@ pub fn progs(c: &Conf) -> BTreeMap<String, Prog> {
     let mut m = BTreeMap::new(); let f = |n: &str| format!("{RUN}/{n}"); let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
     m.insert("dnsmasq".into(), Prog { cmd: v(&["dnsmasq", "-k", "--log-facility=-", "-C", &f("dnsmasq.conf")]), files: vec![(f("dnsmasq.conf"), gen::dnsmasq(c))] });
     m.insert("unbound".into(), Prog { cmd: v(&["unbound", "-d", "-c", &f("unbound.conf")]), files: vec![(f("unbound.conf"), gen::unbound(c))] });
-    if c.wifi.activo { m.insert("hostapd".into(), Prog { cmd: v(&["hostapd", "-d", &f("hostapd.conf")]), files: vec![(f("hostapd.conf"), gen::hostapd(c))] }); }
+    if c.wifi.activo { let mut p = Prog { cmd: v(&["hostapd", "-d", &f("hostapd.conf")]), files: vec![(f("hostapd.conf"), gen::hostapd(c))] };
+        // la segunda antena solo si está: si falta, la primera funciona igual
+        if let Some(t) = gen::hostapd2(c).filter(|_| has(&c.wifi.puerto2)) { p.cmd.push(f("hostapd2.conf")); p.files.push((f("hostapd2.conf"), t)); }
+        m.insert("hostapd".into(), p); }
     match c.wan.modo {
         WanMode::Dhcp => { m.insert("dhcpcd".into(), Prog { cmd: v(&["dhcpcd", "-B", "-f", &f("dhcpcd.conf"), &c.wan_link()]), files: vec![(f("dhcpcd.conf"), gen::dhcpcd(c))] }); }
         WanMode::Pppoe => { m.insert("pppd".into(), Prog { cmd: v(&["pppd", "file", &f("ppp.conf")]), files: vec![(f("ppp.conf"), gen::ppp(c))] }); }
@@ -88,6 +91,8 @@ pub fn progs(c: &Conf) -> BTreeMap<String, Prog> {
 /// Los complementos cambian sus listas por su cuenta: se mira de vez en cuando
 pub fn refresh(s: &Super, c: &Conf) { if !c.complementos.is_empty() { if let Err(e) = s.set(progs(c)) { log(e); } } }
 
+/// ¿Hay IPv6 en casa que reenviar? La de la operadora, o la de mis prefijos de BGP o de DN42 aunque la operadora no dé
+pub fn v6_casa(c: &Conf) -> bool { c.ipv6.modo != Modo6::No || crate::bgp::casa(c).1.is_some() || (c.dn42.activo && c.dn42.red_casa && !c.dn42.prefijo6.is_empty()) }
 /// Crea o quita las interfaces virtuales y pone las direcciones. Se puede repetir: solo cambia lo que haga falta
 fn links(c: &Conf) -> Result<(), String> {
     let (phy, link) = (&c.wan.puerto, c.wan_link());
@@ -104,10 +109,15 @@ fn links(c: &Conf) -> Result<(), String> {
     if c.wan.vlan > 0 && !has(&link) && has(phy) { sh(&["ip", "link", "add", "link", phy, "name", &link, "type", "vlan", "id", &c.wan.vlan.to_string()])?; }
     for e in std::fs::read_dir("/sys/class/net").into_iter().flatten().flatten() { let n = e.file_name().to_string_lossy().into_owned(); if n.starts_with(&format!("{phy}.")) && n != link { let _ = sh(&["ip", "link", "del", &n]); } }
     let want = c.members();
-    for e in std::fs::read_dir("/sys/class/net/br0/brif").into_iter().flatten().flatten() { let n = e.file_name().to_string_lossy().into_owned(); if !want.contains(&n) && n != c.wifi.puerto && Path::new(&format!("/sys/class/net/{n}/device")).exists() { let _ = sh(&["ip", "link", "set", &n, "nomaster"]); } }
+    for e in std::fs::read_dir("/sys/class/net/br0/brif").into_iter().flatten().flatten() { let n = e.file_name().to_string_lossy().into_owned(); if !want.contains(&n) && n != c.wifi.puerto && n != c.wifi.puerto2 && Path::new(&format!("/sys/class/net/{n}/device")).exists() { let _ = sh(&["ip", "link", "set", &n, "nomaster"]); } }
     for p in &want { if has(p) { if p != phy { let _ = sh(&["ip", "addr", "flush", "dev", p]); } sh(&["ip", "link", "set", p, "master", "br0", "up"])?; } else { log(format!("no está el puerto {p}")); } }
     if cable && !has("wan0") { sh(&["ip", "link", "add", "link", "br0", "name", "wan0", "type", "macvlan", "mode", "private"])?; }
     sh(&["ip", "link", "set", "br0", "up"])?;
+    // la red de invitados: su propio puente, donde hostapd mete su segunda red
+    if crate::portal::activo(c) {
+        if !has(crate::portal::IF) { sh(&["ip", "link", "add", crate::portal::IF, "type", "bridge", "stp_state", "0", "forward_delay", "0"])?; }
+        sh(&["ip", "link", "set", crate::portal::IF, "up"])?; addr(crate::portal::IF, &format!("{}/24", c.invitados.ip))?;
+    } else if has(crate::portal::IF) { let _ = sh(&["ip", "link", "del", crate::portal::IF]); }
     if has(&link) { sh(&["ip", "link", "set", &link, "up"])?; }
     addr("br0", &format!("{}/{}", c.lan.ip, c.lan_mask()))?;
     if c.wan.modo == WanMode::Fija && has(&link) { addr(&link, &c.wan.ip)?; }
@@ -156,7 +166,7 @@ pub fn apply(s: &Super, c: &Conf) -> Result<(), String> {
     for d in [RUN, VAR, crate::tienda::DNS] { std::fs::create_dir_all(PathBuf::from(d)).map_err(|e| format!("{d}: {e}"))?; }
     // primero el cortafuegos: en ningún momento hay reenvío sin reglas
     nft(&gen::nft(c))?; if let Err(e) = nft(&gen::puente(c)) { log(format!("separar el Wi-Fi: {e}")); }
-    for (k, v) in [("net/ipv4/conf/all/rp_filter", "2"), ("net/ipv4/conf/all/arp_ignore", "1"), ("net/ipv4/conf/all/arp_announce", "2"), ("net/ipv4/conf/all/accept_redirects", "0"), ("net/ipv4/conf/all/send_redirects", "0"), ("net/ipv4/conf/default/send_redirects", "0"), ("net/ipv6/conf/all/accept_redirects", "0"), ("net/ipv6/conf/all/forwarding", if c.ipv6.modo == Modo6::No { "0" } else { "1" })] { sysctl(k, v); }
+    for (k, v) in [("net/ipv4/conf/all/rp_filter", "2"), ("net/ipv4/conf/all/arp_ignore", "1"), ("net/ipv4/conf/all/arp_announce", "2"), ("net/ipv4/conf/all/accept_redirects", "0"), ("net/ipv4/conf/all/send_redirects", "0"), ("net/ipv4/conf/default/send_redirects", "0"), ("net/ipv6/conf/all/accept_redirects", "0"), ("net/ipv6/conf/all/forwarding", if v6_casa(c) { "1" } else { "0" })] { sysctl(k, v); }
     // al cambiar el modo de internet no pueden quedar direcciones ni rutas del anterior
     let want = progs(c); let old: Vec<String> = s.running().into_iter().map(|r| r.0).collect(); let was = |n: &str| old.iter().any(|o| o == n);
     if was("dhcpcd") && !want.contains_key("dhcpcd") || was("pppd") && !want.contains_key("pppd") { let keep: BTreeMap<_, _> = want.iter().filter(|(k, _)| was(k)).map(|(k, v)| (k.clone(), v.clone())).collect(); s.set(keep)?; }
@@ -178,6 +188,11 @@ pub fn apply(s: &Super, c: &Conf) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reenvio_v6() {
+        let mut c = Conf::default(); assert!(v6_casa(&c) == (c.ipv6.modo != Modo6::No)); c.ipv6.modo = Modo6::No; assert!(!v6_casa(&c));
+        c.bgp.activo = true; c.bgp.casa = true; c.bgp.prefijos = vec!["2a06:9801:7d5::/48".into()]; assert!(v6_casa(&c), "con el prefijo de BGP en casa hay que reenviar IPv6 aunque la operadora no dé");
+    }
     #[test]
     fn solo_lo_necesario() {
         let mut c = Conf::default(); c.wifi.clave = "12345678".into(); let a = progs(&c);

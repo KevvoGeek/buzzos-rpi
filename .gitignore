@@ -38,3 +38,8 @@ buzz-tv-twitch*
 tv-twitch*
 # datos de esta casa
 .tv-ip
+/router/repo-mipsel/
+/router/repo-x86/
+# volcados de flash: llevan claves del Wi-Fi y la calibración del router
+full.bin
+*.dump

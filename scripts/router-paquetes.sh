@@ -6,7 +6,7 @@ set -e; . ~/.cargo/env; A=${ARCH:-aarch64}; [ $A = aarch64 ] && O=${1:-/mnt/lfs-
 d=$(mktemp -d); install -Dm755 $W/target/$A-unknown-linux-musl/release/brouter $d/usr/bin/brouter; install -d -m700 $d/etc/brouter; install -d $d/usr/share/brouter/complementos
 $BPM pack $d --name brouter --version 0.1.0-$REL --description "BuzzOS Router: la web de administración y el cerebro del router" \
   --depends linux-firmware-red,dnsmasq,unbound,dhcpcd,hostapd,ppp,nftables,iw,wireless-regdb,wireguard-tools,openvpn,bird2,bgpq4,pathvector,openssl,ca-certificates,btime,curl -o $O >/dev/null
-for n in rt-velocidad:brouter,iperf3 rt-tor:brouter,tor; do p=${n%%:*}; R=$W/recipes/$p; d=$(mktemp -d); export RECIPE=$R PKG=$d; bash -ec "$(python3 -I -c 'import tomllib,sys; print(tomllib.load(open(sys.argv[1],"rb"))["build"])' $R/BUILD.toml)"
+for n in rt-velocidad:brouter,iperf3 rt-tor:brouter,tor rt-portal:brouter; do p=${n%%:*}; R=$W/recipes/$p; d=$(mktemp -d); export RECIPE=$R PKG=$d; bash -ec "$(python3 -I -c 'import tomllib,sys; print(tomllib.load(open(sys.argv[1],"rb"))["build"])' $R/BUILD.toml)"
   v=$(sed -n 's/^version = "\(.*\)"/\1/p' $R/BUILD.toml); de=$(sed -n 's/^description = "\(.*\)"/\1/p' $R/BUILD.toml)
   # con la misma versión el servidor exige el mismo archivo: no se rehace. Si cambia la receta, hay que subirle la versión
   if [ -e $O/$p-$v-1-$A.bpk ]; then [ $R/BUILD.toml -ot $O/$p-$v-1-$A.bpk ] || echo "ojo: la receta de $p es más nueva que su paquete $v: súbele la versión"; continue; fi

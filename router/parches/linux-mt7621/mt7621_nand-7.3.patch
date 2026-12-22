@@ -1,0 +1,16 @@
+--- a/drivers/mtd/nand/raw/mt7621_nand.c
++++ b/drivers/mtd/nand/raw/mt7621_nand.c
+@@ -1327,11 +1327,11 @@
+ 	{ .compatible = "mediatek,mt7621-nfc" },
+ 	{ },
+ };
+-MODULE_DEVICE_TABLE(of, match);
++MODULE_DEVICE_TABLE(of, mt7621_nfc_id_table);
+ 
+ static struct platform_driver mt7621_nfc_driver = {
+ 	.probe = mt7621_nfc_probe,
+-	.remove_new = mt7621_nfc_remove,
++	.remove = mt7621_nfc_remove,
+ 	.driver = {
+ 		.name = MT7621_NFC_NAME,
+ 		.of_match_table = mt7621_nfc_id_table,

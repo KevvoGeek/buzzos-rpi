@@ -53,7 +53,7 @@ pub fn of(p: &str) -> Option<Antena> {
 }
 /// El nombre que tiene ahora la antena elegida. Si no está, la de la placa: sin Wi-Fi nadie podría entrar a arreglarlo
 pub fn port(w: &Wifi) -> String {
-    let v: Vec<(String, String, bool)> = ifaces().into_iter().map(|p| (p.clone(), hw(&p), on_board(&p))).collect(); pick(w, &v)
+    let v: Vec<(String, String, bool)> = ifaces().into_iter().filter(|p| *p != w.puerto2).map(|p| (p.clone(), hw(&p), on_board(&p))).collect(); pick(w, &v)
 }
 fn pick(w: &Wifi, v: &[(String, String, bool)]) -> String { v.iter().find(|x| !w.mac.is_empty() && x.1 == w.mac).or_else(|| v.iter().find(|x| x.2)).or_else(|| v.iter().find(|x| x.0 == w.puerto)).or(v.first()).map_or_else(|| w.puerto.clone(), |x| x.0.clone()) }
 /// Al arrancar, las antenas USB tardan un poco en aparecer

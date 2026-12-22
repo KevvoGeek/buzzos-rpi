@@ -35,8 +35,9 @@ impl Default for Lan { fn default() -> Self { Lan { modo: LanMode::Wifi, puertos
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Wifi { pub activo: bool, pub puerto: String, /** la antena elegida; vacía: la de la placa */ pub mac: String, pub ssid: String, pub clave: String, pub banda: u8, pub canal: u8, pub pais: String, pub wpa3: bool }
-impl Default for Wifi { fn default() -> Self { Wifi { activo: true, puerto: "wlan0".into(), mac: String::new(), ssid: "BuzzOS".into(), clave: String::new(), banda: 5, canal: 36, pais: "ES".into(), wpa3: false } } }
+pub struct Wifi { pub activo: bool, pub puerto: String, /** la antena elegida; vacía: la de la placa */ pub mac: String, pub ssid: String, pub clave: String, pub banda: u8, pub canal: u8, pub pais: String, pub wpa3: bool,
+    /** segunda antena (routers de doble banda): la misma red en 2,4 GHz; vacía: no hay */ pub puerto2: String, pub canal2: u8 }
+impl Default for Wifi { fn default() -> Self { Wifi { activo: true, puerto: "wlan0".into(), mac: String::new(), ssid: "BuzzOS".into(), clave: String::new(), banda: 5, canal: 36, pais: "ES".into(), wpa3: false, puerto2: String::new(), canal2: 6 } } }
 
 /// Equipo conocido: nombre, dirección reservada y si puede salir a internet
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -209,7 +210,12 @@ pub enum Tipo42 { #[default] Completo, Upstream, Peer, Downstream, Routeserver }
 pub struct Vecino { pub activo: bool, pub nombre: String, pub asn: u32, pub ip: String, pub clave: String, pub tipo: Tipo, pub multihop: bool, pub privado: bool, pub as_set: String, pub limite: u32, pub prepend: u8,
     /// Túnel hasta el vecino («bgp-NOMBRE»), como en DN42. `ip`/`ip6`: las suyas dentro del túnel; `mia`/`mia6`: las mías, con su máscara.
     /// GRE: `remoto`, su IP pública, y `local`, la mía (vacía: la de internet). WireGuard: `remoto` es servidor:puerto y `publica`, su clave
-    pub tunel: TunBgp, pub remoto: String, pub local: String, pub publica: String, pub ip6: String, pub mia: String, pub mia6: String, pub mtu: u16 }
+    pub tunel: TunBgp, pub remoto: String, pub local: String, pub publica: String, pub ip6: String, pub mia: String, pub mia6: String, pub mtu: u16,
+    /// GRE con IP de casa dinámica: el router le dice al proveedor la nueva cuando cambia. `aviso_id`: el túnel en su panel; `aviso_token`: no sale del router
+    pub aviso: AvisoIp, pub aviso_id: String, pub aviso_token: String }
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum AvisoIp { #[default] Ninguno, Lagrange }
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum TunBgp { #[default] Ninguno, Gre, Wireguard }
@@ -228,12 +234,18 @@ pub struct Par42 { pub activo: bool, pub nombre: String, pub asn: u32, pub punto
 pub struct Dn42 { pub activo: bool, pub asn: u32, pub ip: String, pub prefijo4: String, pub prefijo6: String, pub casa: bool, pub red_casa: bool, pub dns: bool, #[serde(rename = "vecino")] pub vecinos: Vec<Par42> }
 impl Default for Dn42 { fn default() -> Self { Dn42 { activo: false, asn: 0, ip: String::new(), prefijo4: String::new(), prefijo6: String::new(), casa: true, red_casa: false, dns: true, vecinos: vec![] } } }
 
+/// Red Wi-Fi de invitados: aparte de la casa, con portal de «aceptar condiciones» si está el complemento rt-portal
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Invitados { pub activo: bool, pub ssid: String, /** vacía: red abierta */ pub clave: String, /** la del router en esa red (siempre /24) */ pub ip: String, pub portal: bool, pub condiciones: String, /** horas que dura el acceso */ pub horas: u32 }
+impl Default for Invitados { fn default() -> Self { Invitados { activo: false, ssid: "BuzzOS-Invitados".into(), clave: String::new(), ip: "192.168.78.1".into(), portal: true, condiciones: "Esta red es para invitados. Úsala con respeto: nada ilegal y nada que moleste a los demás.".into(), horas: 24 } } }
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct Conf {
     /// el asistente del primer día ya se ha terminado
     pub listo: bool,
-    pub wan: Wan, pub lan: Lan, pub wifi: Wifi, pub cortafuegos: Cortafuegos, pub ipv6: Ipv6, pub bgp: Bgp, pub dn42: Dn42, pub actualizar: Actualizar, pub vpn: Vpn, pub anuncios: Anuncios, pub parental: Parental, pub rendimiento: Rendimiento, pub ddns: Ddns, pub vigilar: Vigilar,
+    pub wan: Wan, pub lan: Lan, pub wifi: Wifi, pub cortafuegos: Cortafuegos, pub ipv6: Ipv6, pub bgp: Bgp, pub dn42: Dn42, pub actualizar: Actualizar, pub vpn: Vpn, pub anuncios: Anuncios, pub parental: Parental, pub rendimiento: Rendimiento, pub ddns: Ddns, pub vigilar: Vigilar, pub invitados: Invitados,
     #[serde(rename = "tunel")] pub tuneles: Vec<Tunel>,
     pub complementos: std::collections::BTreeMap<String, Complemento>,
     #[serde(rename = "ruta")] pub rutas: Vec<Ruta>,
@@ -253,6 +265,8 @@ impl Conf {
         match (self.lan.modo, self.wan.vlan) { (LanMode::Cable, _) => "wan0".into(), (_, 0) => self.wan.puerto.clone(), (_, v) => format!("{}.{v}", self.wan.puerto) }
     }
     /// Puertos de cable que forman parte de la red de casa
+    /// Las antenas Wi-Fi que emiten: la principal y, si la hay, la de 2,4 GHz
+    pub fn radios(&self) -> Vec<String> { if !self.wifi.activo { return vec![]; } let mut v = vec![self.wifi.puerto.clone()]; if !self.wifi.puerto2.is_empty() { v.push(self.wifi.puerto2.clone()); } v }
     pub fn members(&self) -> Vec<String> { match self.lan.modo { LanMode::Wifi => vec![], LanMode::Cable | LanMode::Vlan => vec![self.wan.puerto.clone()], LanMode::Puertos => self.lan.puertos.clone() } }
     pub fn lan_mask(&self) -> u8 { self.lan.mascara.clamp(24, 30) }
     /// Primer y último número de la red de casa (la red y la difusión)
@@ -307,7 +321,7 @@ pub fn check(c: &Conf) -> Result<(), String> {
     }
     if w.modo == WanMode::Pppoe { no(!w.usuario.is_empty() && secret(&w.usuario) && !w.clave.is_empty() && secret(&w.clave) && !(w.usuario.clone() + &w.clave).contains(['"', '\\']), "PPPoE necesita el usuario y la contraseña de tu operadora".into())?; }
     if l.modo == LanMode::Vlan { no(w.vlan > 0, "Con un switch gestionable hay que indicar la VLAN de internet".into())?; }
-    if l.modo == LanMode::Puertos { no(!l.puertos.is_empty() && l.puertos.len() <= 16 && l.puertos.iter().all(|p| iface(p) && *p != w.puerto && *p != c.wifi.puerto), "Elige qué puertos son de casa: tienen que ser distintos del de internet".into())?; }
+    if l.modo == LanMode::Puertos { no(!l.puertos.is_empty() && l.puertos.len() <= 16 && l.puertos.iter().all(|p| iface(p) && *p != w.puerto && *p != c.wifi.puerto && *p != c.wifi.puerto2), "Elige qué puertos son de casa: tienen que ser distintos del de internet".into())?; }
     if l.modo == LanMode::Cable {
         no(w.vlan == 0, "Con un switch normal no se pueden usar VLAN".into())?;
         no(w.modo != WanMode::Dhcp, "Con internet y la casa por el mismo cable, internet tiene que llevar una IP fija (o PPPoE), y el DHCP del otro router tiene que estar apagado".into())?;
@@ -324,6 +338,7 @@ pub fn check(c: &Conf) -> Result<(), String> {
     if let (WanMode::Fija, Some(g)) = (w.modo, ip4(&w.puerta)) { no(g.octets()[..3] != ip.octets()[..3], "La red de casa y la de internet no pueden ser la misma: cambia la IP del router".into())?; }
     let f = &c.wifi; no(f.mac.is_empty() || mac(&f.mac), "Esa antena no es válida".into())?;
     no(iface(&f.puerto) && f.puerto != w.puerto, "La tarjeta Wi-Fi no es válida".into())?;
+    no(f.puerto2.is_empty() || (iface(&f.puerto2) && f.puerto2 != f.puerto && f.puerto2 != w.puerto && (1..=13).contains(&f.canal2)), "La segunda antena Wi-Fi no es válida".into())?;
     no(l.modo != LanMode::Wifi || f.activo, "Si la red de casa va solo por Wi-Fi, el Wi-Fi no se puede apagar: te quedarías fuera".into())?;
     if f.activo {
         no(!f.ssid.is_empty() && f.ssid.len() <= 32 && label(&f.ssid), "El nombre del Wi-Fi tiene entre 1 y 32 letras".into())?;
@@ -347,7 +362,7 @@ pub fn check(c: &Conf) -> Result<(), String> {
         no(!c.rutas[..i].iter().any(|o| o.destino == r.destino && o.metrica == r.metrica), format!("Hay dos rutas iguales a {}", r.destino))?;
         no(r.destino != c.lan_net(), "Esa red es la de casa".into())?;
     }
-    no(c.dn42.vecinos.len() <= 100, "Hay demasiadas entradas".into())?; crate::dn42::check(c)?; crate::tienda::check(c)?; crate::vpn::check(c)?; crate::anuncios::check(c)?; crate::parental::check(c)?; crate::ddns::check(c)?; crate::vigila::check(c)?; no(c.actualizar.hora < 24, "La hora va de 0 a 23".into())?;
+    no(c.dn42.vecinos.len() <= 100, "Hay demasiadas entradas".into())?; crate::dn42::check(c)?; crate::tienda::check(c)?; crate::vpn::check(c)?; crate::anuncios::check(c)?; crate::portal::check(c)?; crate::parental::check(c)?; crate::ddns::check(c)?; crate::vigila::check(c)?; no(c.actualizar.hora < 24, "La hora va de 0 a 23".into())?;
     let b = &c.bgp;
     if b.activo {
         no(b.asn > 0 && b.asn != 23456, "Falta tu número de AS".into())?;
@@ -366,6 +381,9 @@ pub fn check(c: &Conf) -> Result<(), String> {
             no(v.ip.parse::<IpAddr>().is_ok() || (v.tunel != TunBgp::Ninguno && v.ip.is_empty() && !v.ip6.is_empty()), format!("La IP de «{}» no es válida", v.nombre))?;
             crate::bgp::check_tunel(v)?;
             no(secret(&v.clave) && !v.clave.contains(['"', '\\', '\'']), format!("La clave de «{}» lleva signos que no valen", v.nombre))?;
+            if v.aviso == AvisoIp::Lagrange { no(v.tunel == TunBgp::Gre, format!("«{}»: avisar a Lagrange solo vale con túnel GRE", v.nombre))?; no(v.local.is_empty(), format!("«{}»: para avisar de la IP nueva, deja vacía «Mi IP pública»", v.nombre))?;
+                no(!crate::bgp::aviso_id(&v.aviso_id).is_empty(), format!("«{}»: falta el identificador del túnel de Lagrange (o el enlace de su consola)", v.nombre))?;
+                no(!v.aviso_token.is_empty() && v.aviso_token.len() <= 1024 && v.aviso_token.bytes().all(|b| b.is_ascii_graphic() && b != b'"' && b != b'\\'), format!("«{}»: falta el token de Lagrange o lleva signos que no valen", v.nombre))?; }
             no(v.as_set.len() <= 60 && v.as_set.bytes().all(|c| c.is_ascii_alphanumeric() || b"-_:".contains(&c)), format!("El AS-SET de «{}» no es válido", v.nombre))?;
             no(v.prepend <= 10, "Como mucho, 10 repeticiones del AS".into())?;
             no(!b.vecinos[..i].iter().any(|o| o.nombre.eq_ignore_ascii_case(&v.nombre) || (!v.ip.is_empty() && o.ip == v.ip)), format!("El vecino «{}» está repetido", v.nombre))?;
