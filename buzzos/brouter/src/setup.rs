@@ -19,11 +19,21 @@ fn board(compatible: &str, c: &mut Conf) {
         c.wan.puerto = "wan".into(); c.lan.modo = LanMode::Puertos; c.lan.puertos = (0..4).map(|i| format!("lan{i}")).collect(); (c.wifi.banda, c.wifi.canal) = (2, 6);
     }
 }
+/// Un PC (sin device-tree) con varios puertos de red: el primero trae internet y los demás son la casa. Sin tarjeta Wi-Fi, se entra por cable
+fn pc(wired: &[String], wifi: bool, c: &mut Conf) {
+    if wired.len() < 2 { return; }
+    c.wan.puerto = wired[0].clone(); c.lan.modo = LanMode::Puertos; c.lan.puertos = wired[1..].to_vec(); c.wifi.activo = wifi;
+}
+fn wired() -> Vec<String> {
+    let mut v: Vec<String> = std::fs::read_dir("/sys/class/net").into_iter().flatten().flatten().map(|e| e.file_name().to_string_lossy().into_owned())
+        .filter(|n| Path::new(&format!("/sys/class/net/{n}/device")).exists() && !Path::new(&format!("/sys/class/net/{n}/phy80211")).exists() && std::fs::read_to_string(format!("/sys/class/net/{n}/type")).is_ok_and(|t| t.trim() == "1")).collect();
+    v.sort_by(|a, b| (a.len(), a).cmp(&(b.len(), b))); v
+}
 /// Configuración de fábrica: cada router sale con su nombre y su clave de Wi-Fi
-pub fn fresh() -> Conf { let mut c = Conf::default(); c.wifi.ssid = format!("BuzzOS-{}", random(4).to_uppercase()); c.wifi.clave = random(12); let x = |n: u32| { let mut b = [0u8; 2]; std::fs::File::open("/dev/urandom").expect("urandom").read_exact(&mut b).expect("urandom"); u16::from_be_bytes(b) as u32 >> (16 - n) }; c.vpn.wg.red6 = format!("fd{:02x}:{:x}:{:x}:77::/64", x(8), x(16), x(16)); board(&std::fs::read_to_string("/proc/device-tree/compatible").unwrap_or_default(), &mut c); c }
+pub fn fresh() -> Conf { let mut c = Conf::default(); c.wifi.ssid = format!("BuzzOS-{}", random(4).to_uppercase()); c.wifi.clave = random(12); let x = |n: u32| { let mut b = [0u8; 2]; std::fs::File::open("/dev/urandom").expect("urandom").read_exact(&mut b).expect("urandom"); u16::from_be_bytes(b) as u32 >> (16 - n) }; c.vpn.wg.red6 = format!("fd{:02x}:{:x}:{:x}:77::/64", x(8), x(16), x(16)); match std::fs::read_to_string("/proc/device-tree/compatible") { Ok(t) => board(&t, &mut c), Err(_) => pc(&wired(), !crate::antena::list(false).is_empty(), &mut c) } c }
 pub fn note(c: &Conf) {
     if !Path::new("/etc/buzzos-router").exists() { return; }
-    if c.listo { let _ = std::fs::remove_file(BOOT); return; }
+    if c.listo || !c.wifi.activo { let _ = std::fs::remove_file(BOOT); return; }
     let t = format!("BuzzOS Router\r\n\r\n1. Conecta el movil o el PC a este Wi-Fi:\r\n   Nombre: {}\r\n   Clave:  {}\r\n2. Abre https://{}\r\n   El navegador avisara la primera vez: es normal, el certificado es de tu router.\r\n\r\n1. Connect your phone or PC to the Wi-Fi above.\r\n2. Open the address above. The browser will warn you the first time: that is expected.\r\n\r\nEste archivo se borra solo al terminar el asistente. / This file is deleted once setup is done.\r\n", c.wifi.ssid, c.wifi.clave, c.lan.ip);
     if std::fs::read_to_string(BOOT).ok().as_deref() != Some(&t) { let _ = std::fs::write(BOOT, t); }
 }
@@ -64,7 +74,9 @@ pub fn qr(t: &str) -> Vec<String> { let q = QrCode::encode_text(t, QrCodeEcc::Me
 pub fn screen(c: &Conf, wan: &str) -> String {
     let mut s = String::from("\x1b[H\x1b[2J\x1b[?25l\n  \x1b[1;36mBuzzOS Router\x1b[0m\n\n");
     s += &format!("  Internet: {}\n  Web:      https://{}\n\n", if wan.is_empty() { "\x1b[33msin conexion / offline\x1b[0m".into() } else { format!("\x1b[32mconectado / online\x1b[0m ({wan})") }, c.lan.ip);
-    if !c.listo {
+    if !c.listo && !c.wifi.activo {
+        s += &format!("  Para empezar, conecta un cable a un puerto de casa ({}) y abre la web\n  To start, plug a cable into a home port and open the web page\n\n  Internet: {}\n", c.lan.puertos.join(", "), c.wan.puerto);
+    } else if !c.listo {
         s += &format!("  Para empezar, conectate a este Wi-Fi y abre la web\n  To start, join this Wi-Fi network and open the web page:\n\n  Nombre / Name:    \x1b[1m{}\x1b[0m\n  Clave / Password: \x1b[1m{}\x1b[0m\n\n", c.wifi.ssid, c.wifi.clave);
         let m = qr(&wifi_text(c)); let n = m.len() as i32; let at = |y: i32, x: i32| y >= 0 && x >= 0 && y < n && x < n && m[y as usize].as_bytes()[x as usize] == b'1';
         for y in (-2..n + 2).step_by(2) { s += "  \x1b[30;47m"; for x in -2..n + 2 { s.push(match (at(y, x), at(y + 1, x)) { (true, true) => '█', (true, false) => '▀', (false, true) => '▄', _ => ' ' }); } s += "\x1b[0m\n"; }
@@ -75,6 +87,13 @@ pub fn screen(c: &Conf, wan: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pc_con_cuatro_puertos() {
+        let mut c = Conf::default(); pc(&["eth0".into(), "eth1".into(), "eth2".into(), "eth3".into()], false, &mut c); check(&c).unwrap();
+        assert_eq!((c.wan_if().as_str(), c.members(), c.wifi.activo), ("eth0", vec!["eth1".to_string(), "eth2".into(), "eth3".into()], false));
+        assert!(screen(&c, "").contains("eth1, eth2, eth3") && !screen(&c, "").contains("Wi-Fi"));
+        let mut c = Conf::default(); pc(&["eth0".into()], false, &mut c); assert_eq!(c, Conf::default());
+    }
     #[test]
     fn restablecer() {
         let t = std::env::temp_dir().join(format!("brouter-fabrica-{}", std::process::id())); let (d, v) = (t.join("etc"), t.join("var")); std::fs::create_dir_all(&d).unwrap(); std::fs::create_dir_all(v.join("vpn")).unwrap();

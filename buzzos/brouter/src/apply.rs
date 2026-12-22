@@ -109,7 +109,7 @@ fn links(c: &Conf) -> Result<(), String> {
     if cable && !has("wan0") { sh(&["ip", "link", "add", "link", "br0", "name", "wan0", "type", "macvlan", "mode", "private"])?; }
     sh(&["ip", "link", "set", "br0", "up"])?;
     if has(&link) { sh(&["ip", "link", "set", &link, "up"])?; }
-    addr("br0", &format!("{}/24", c.lan.ip))?;
+    addr("br0", &format!("{}/{}", c.lan.ip, c.lan_mask()))?;
     if c.wan.modo == WanMode::Fija && has(&link) { addr(&link, &c.wan.ip)?; }
     // las IPv6 puestas a mano llevan su propia marca (proto 77) para poder retirarlas
     for i in ["br0", &link] { if has(i) { let _ = sh(&["ip", "-6", "addr", "flush", "dev", i, "proto", "77"]); } }

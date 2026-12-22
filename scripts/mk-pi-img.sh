@@ -13,10 +13,17 @@ EXCL=(--exclude=/sources --exclude=/buildsys --exclude=/logs --exclude=/tools --
       # claves propias de cada equipo (sshd crea las suyas al arrancar), restos de la compilación y firmware de TDT que no se
       # redistribuye (se baja con «sudo dvb-firmware-get»; la Astrometa no lo necesita)
       --exclude=/etc/ssh/ssh_host_* --exclude=/etc/machine-id --exclude=/var/lib/dbus/machine-id --exclude=/root/.python_history
-      --exclude=/usr/lib/firmware/dvb-*.fw)
-# tamaño: lo que ocupa el sistema + 25 % + 600 MiB de margen (el resto de la tarjeta se añade en el primer arranque)
+      --exclude=/usr/lib/firmware/dvb-*.fw
+      # en una tele no se compila ni se leen manuales: paquetes descargados, documentación, cabeceras y compiladores fuera
+      --exclude=/var/cache/bpm/* --exclude=/usr/share/doc --exclude=/usr/share/man --exclude=/usr/share/info --exclude=/usr/include
+      --exclude=/usr/lib/gcc --exclude=/usr/libexec/gcc --exclude=/usr/lib/*.a
+      # los paquetes vienen de https://bpk.buzzster.xyz/rpi5: sin copia local del repositorio ni su índice
+      --exclude=/var/lib/bpm/repo --exclude=/var/lib/bpm/sync/*)
+# de las traducciones de otros programas, solo español e inglés
+for l in $(ls $LFS/usr/share/locale); do case $l in es*|en*|locale.alias) ;; *) EXCL+=(--exclude=/usr/share/locale/$l) ;; esac; done
+# tamaño: lo que ocupa el sistema + 10 % + 300 MiB de margen (el resto de la tarjeta se añade en el primer arranque)
 USED=$(du -sxm "${EXCL[@]/=\//=$LFS/}" $LFS 2>/dev/null | cut -f1)   # du compara la ruta completa
-BOOT=512; ROOT=$(( USED * 125 / 100 + 600 )); SIZE=$(( 4 + BOOT + ROOT ))
+BOOT=512; ROOT=$(( USED * 110 / 100 + 300 )); SIZE=$(( 4 + BOOT + ROOT ))
 echo ">>> imagen de $SIZE MiB (sistema: $USED MiB)"
 rm -f $IMG; truncate -s ${SIZE}M $IMG
 ID=$(od -An -tx4 -N4 /dev/urandom | tr -d ' ')
@@ -28,12 +35,23 @@ start=$(( 4 + BOOT ))MiB, type=83
 EOF
 LOOP=$(losetup -fP --show $IMG); trap 'umount -R $W/boot $W/root 2>/dev/null; losetup -d $LOOP 2>/dev/null' EXIT
 mkfs.vfat -F 32 -n BOOT ${LOOP}p1 >/dev/null
-mkfs.ext4 -q -L buzzos -O ^metadata_csum_seed ${LOOP}p2
+# un inodo por cada 8 KiB (el doble de lo normal): los temas de iconos son unos 150.000 archivos pequeños
+mkfs.ext4 -q -L buzzos -i 8192 -O ^metadata_csum_seed ${LOOP}p2
 mount ${LOOP}p2 $W/root; mkdir -p $W/root/boot; mount ${LOOP}p1 $W/root/boot
 echo ">>> copiando el sistema"
 # aquí nadie ha tocado la configuración: si un paquete dejó la suya como .bpknew, es la que vale
 find $LFS/etc -xdev -name '*.bpknew' | while read -r f; do mv "$f" "${f%.bpknew}"; echo "configuración nueva: ${f%.bpknew}"; done
 rsync -aHAX --numeric-ids "${EXCL[@]}" $LFS/ $W/root/
+# lo que se ha dejado fuera tampoco figura en la lista de archivos de cada paquete: así «bpm check» no lo da por perdido
+# (/boot se copia después, aparte)
+python3 -I - $W/root <<'PY'
+import os,sys,glob
+R=sys.argv[1]; n=0
+for f in glob.glob(R+'/var/lib/bpm/local/*/files'):
+    l=open(f).read().splitlines(); k=[x for x in l if x.startswith('boot/') or os.path.lexists(os.path.join(R,x.rstrip('/')))]
+    if len(k)!=len(l): n+=len(l)-len(k); open(f,'w').write(''.join(x+'\n' for x in k))
+print(f">>> {n} archivos quitados de las listas de bpm")
+PY
 mkdir -p $W/root/{sources,tmp,var/tmp}; chmod 1777 $W/root/tmp $W/root/var/tmp; rmdir $W/root/sources
 # /boot (FAT): sin dueños ni enlaces; lo que instaló el paquete linux-rpi y buzzos-pi
 cp -r --no-preserve=ownership $LFS/boot/. $W/root/boot/
@@ -66,7 +84,7 @@ sed -i '/^S0:.*ttyS0/d' $R/etc/inittab   # la Pi 5 no tiene ttyS0, y el identifi
 grep -q ttyAMA10 $R/etc/inittab || echo 'S0:2345:respawn:/sbin/agetty -L --autologin root 115200 ttyAMA10 vt100' >> $R/etc/inittab
 # sin contraseña hasta el asistente (solo entra root en tty1 y por el puerto serie; ssh no permite contraseñas vacías)
 sed -i 's#^root:[^:]*:#root::#' $R/etc/shadow
-BUZZ_REPO_URL= LFS=$R /root/lfs-pi5/scripts/image-bpm-conf.sh
+LFS=$R /root/lfs-pi5/scripts/image-bpm-conf.sh
 sync; umount $W/root/boot; umount $W/root
 e2fsck -fy ${LOOP}p2 >/dev/null 2>&1 || true
 losetup -d $LOOP; trap - EXIT

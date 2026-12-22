@@ -1,0 +1,15 @@
+titulo = "Tor"
+resumen = "Navega de forma anónima desde cualquier equipo de casa, también por webs .onion. En el navegador o la app, pon como proxy SOCKS5 la IP del router y este puerto"
+icono = "eye"
+# sin archivo de configuración: todo va en la orden. Solo escucha a casa (el cortafuegos abre el puerto solo hacia casa)
+orden = ["tor", "--ignore-missing-torrc", "-f", "/etc/tor/torrc-brouter", "--defaults-torrc", "/dev/null",
+  "--RunAsDaemon", "0", "--User", "tor", "--DataDirectory", "/var/lib/tor", "--Log", "notice stdout",
+  "--SocksPort", "0.0.0.0:{puerto}", "+SocksPort", "[::]:{puerto}", "--SocksPolicy", "accept private:*,accept6 [fc00::]/7,reject *,reject6 *",
+  "--ClientUseIPv6", "1", "--AvoidDiskWrites", "1"]
+casa = ["tcp/{puerto}"]
+[[ajuste]]
+clave = "puerto"
+titulo = "Puerto"
+ayuda = "En el navegador o la app, pon como proxy SOCKS5 la IP del router y este puerto (y marca «DNS por el proxy» para abrir webs .onion)"
+tipo = "puerto"
+defecto = "9050"

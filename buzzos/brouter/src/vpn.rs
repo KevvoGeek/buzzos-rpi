@@ -50,7 +50,7 @@ fn server(c: &Conf, wan: &str) -> Result<String, String> { let s = if c.vpn.serv
 /// Cliente nuevo de WireGuard: lo que se guarda y lo que se enseña una vez
 pub fn new_wg(c: &Conf, name: &str, wan: &str) -> Result<(ClienteWg, String), String> {
     let w = &c.vpn.wg; let s = server(c, wan)?; let k = sh(&["wg", "genkey"])?.trim().to_string(); let numero = (2..=254u8).find(|n| !w.clientes.iter().any(|x| x.numero == *n)).ok_or("No quedan direcciones libres")?;
-    let t = format!("[Interface]\nPrivateKey = {k}\nAddress = {}/32, {}/128\nDNS = {}\n\n[Peer]\nPublicKey = {}\nAllowedIPs = {}\nEndpoint = {s}:{}\nPersistentKeepalive = 25\n", at(&w.red, numero), at6(&w.red6, numero), c.lan.ip, public(&key()?)?, if w.todo { "0.0.0.0/0, ::/0".to_string() } else { format!("{}, {}", c.lan_net(), w.red) }, w.puerto);
+    let t = format!("[Interface]\nPrivateKey = {k}\nAddress = {}/32, {}/128\nDNS = {}\n\n[Peer]\nPublicKey = {}\nAllowedIPs = {}\nEndpoint = {s}:{}\nPersistentKeepalive = 25\n", at(&w.red, numero), at6(&w.red6, numero), c.lan.ip, public(&key()?)?, if w.todo { "0.0.0.0/0, ::/0".to_string() } else { format!("{}, {}{}", c.lan_net(), w.red, if c.dn42.activo && c.dn42.casa { ", 172.20.0.0/14, 172.31.0.0/16, 10.100.0.0/14, 10.127.0.0/16, fd00::/8" } else { "" }) }, w.puerto);
     Ok((ClienteWg { activo: true, nombre: name.into(), numero, publica: public(&k)? }, t))
 }
 
@@ -77,7 +77,7 @@ pub fn new_ovpn(c: &Conf, name: &str, wan: &str) -> Result<String, String> {
 pub fn progs(c: &Conf) -> BTreeMap<String, Prog> {
     let o = &c.vpn.ovpn; if !o.activo { return BTreeMap::new(); } let (d, f) = (dir(), format!("{RUN}/openvpn.conf"));
     let mut t = format!("# escrito por brouter: los cambios se hacen en la web\ndev {OV}\ndev-type tun\nproto {}\nport {}\ntopology subnet\nserver {} 255.255.255.0\nca {d}/ov-ca.crt\ncert {d}/ov-srv.crt\nkey {d}/ov-srv.key\ndh none\ntls-crypt {d}/ov-ta.key\ntls-version-min 1.2\nremote-cert-tls client\nclient-config-dir {d}/ov-clientes\nccd-exclusive\nkeepalive 10 60\npersist-tun\npersist-key\nverb 1\npush \"dhcp-option DNS {}\"\n", if o.tcp { "tcp-server" } else { "udp" }, o.puerto, at(&o.red, 0), c.lan.ip);
-    t += &if o.todo { "push \"redirect-gateway def1\"\npush \"block-ipv6\"\n".to_string() } else { format!("push \"route {} 255.255.255.0\"\n", c.lan_host(0)) };
+    t += &if o.todo { "push \"redirect-gateway def1\"\npush \"block-ipv6\"\n".to_string() } else { format!("push \"route {} {}\"\n", c.lan_net().split('/').next().unwrap_or(""), c.lan_netmask()) };
     let quien: Vec<_> = o.clientes.iter().filter(|k| k.activo).map(|k| k.nombre.as_str()).collect(); let _ = writeln!(t, "# {}", quien.join(" "));
     [("openvpn".to_string(), Prog { cmd: vec!["openvpn".into(), "--config".into(), f.clone()], files: vec![(f, t)] })].into()
 }

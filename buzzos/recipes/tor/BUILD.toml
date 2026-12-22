@@ -1,0 +1,29 @@
+name = "tor"
+version = "0.4.9.18"
+description = "Tor: navegación anónima a través de la red Tor"
+license = "BSD-3-Clause"
+depends = ["buzzos-base", "openssl"]
+install = "tor.install"
+source = [
+  "https://github.com/libevent/libevent/releases/download/release-2.1.13-stable/libevent-2.1.13-stable.tar.gz",
+  "https://dist.torproject.org/tor-0.4.9.18.tar.gz"
+]
+sha256 = [
+  "f7e9383b8c0baa81b687e5b5eecc01beefaf1b19b64151d95ed61647fe7a315c",
+  "d40321e3b9fadd8783e2c9d1606586592f2c65184b1c6e81d1fbe3fd586cdc59"
+]
+build = '''
+# libevent va dentro de tor (estática): así no hace falta un paquete más
+LE=$PWD/le
+cd libevent-2.1.13-stable
+./configure --prefix=$LE --disable-shared --enable-static --with-pic --disable-openssl --disable-samples --disable-libevent-regress
+make
+make install
+cd ../tor-0.4.9.18
+./configure --prefix=/usr --sysconfdir=/etc --localstatedir=/var --disable-asciidoc --disable-manpage --disable-html-manual --disable-unittests \
+  --enable-static-libevent --with-libevent-dir=$LE
+make
+make DESTDIR=$PKG install
+install -Dm644 LICENSE $PKG/usr/share/licenses/tor/LICENSE
+install -Dm644 ../libevent-2.1.13-stable/LICENSE $PKG/usr/share/licenses/tor/LICENSE.libevent
+'''

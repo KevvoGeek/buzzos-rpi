@@ -13,6 +13,7 @@ pub fn nft(c: &Conf) -> String {
     let (wan, net, ip) = (c.wan_if(), c.lan_net(), &c.lan.ip);
     let mut s = String::from("table inet brouter\ndelete table inet brouter\ntable inet brouter {\n");
     let macs: Vec<_> = c.equipos.iter().filter(|e| e.bloqueado).map(|e| e.mac.as_str()).collect();
+    let [pset, pfwd, pin, ppre] = crate::parental::nft(c); s += &pset;
     if !macs.is_empty() { let _ = writeln!(s, "  set cortados {{ type ether_addr; elements = {{ {} }} }}", macs.join(", ")); }
     let rules = |hook: Zona| -> String { c.reglas.iter().filter(|r| r.activo && (r.a == Zona::Router) == (hook == Zona::Router)).map(|r| {
         let mut l = String::from("    ");
@@ -39,7 +40,7 @@ pub fn nft(c: &Conf) -> String {
     ip6 saddr fe80::/10 icmpv6 type {{ mld-listener-query, mld-listener-report, mld2-listener-report }} accept
 {bgp}{e42}{compl}{ev}    icmpv6 type {{ nd-neighbor-solicit, nd-neighbor-advert, nd-router-solicit, nd-router-advert, packet-too-big, time-exceeded, parameter-problem, destination-unreachable }} accept
 {ping}    iifname \"br0\" tcp dport {{ 80, 443 }} accept comment \"la web de administración, siempre desde casa\"
-{ea}{}    iifname \"br0\" meta l4proto {{ tcp, udp }} th dport 53 accept
+{ea}{pin}{}    iifname \"br0\" meta l4proto {{ tcp, udp }} th dport 53 accept
     iifname \"br0\" udp dport {{ 67, 123, 547 }} accept
     iifname \"br0\" icmp type echo-request accept
     iifname \"br0\" icmpv6 type echo-request accept
@@ -54,7 +55,7 @@ pub fn nft(c: &Conf) -> String {
     iifname \"{wan}\" ct status dnat accept
     icmpv6 type {{ packet-too-big, time-exceeded, parameter-problem, destination-unreachable }} accept
 {log}  }}
-", format!("{}{fg}{pre42}", if macs.is_empty() { "" } else { "    ether saddr @cortados drop\n" }), format!("{}{fwd42}{fv}{fa}", rules(Zona::Internet)));
+", format!("{}{pfwd}{fg}{pre42}", if macs.is_empty() { "" } else { "    ether saddr @cortados drop\n" }), format!("{}{fwd42}{fv}{fa}", rules(Zona::Internet)));
     // las redes privadas que hay detrás de otro equipo de casa también salen con la dirección del router
     let mut nets = vec![net.clone()]; for r in c.rutas.iter().filter(|r| r.activo && ip4(&r.via).is_some_and(|v| c.lan_host(v.octets()[3]) == r.via)) { if cidr(&r.destino).is_some_and(|(a, _)| matches!(a, std::net::IpAddr::V4(i) if i.is_private())) { nets.push(r.destino.clone()); } }
     let (mut pre, mut post) = (String::new(), String::new());
@@ -67,7 +68,7 @@ pub fn nft(c: &Conf) -> String {
         let _ = writeln!(pre, "    iifname \"br0\" ip daddr != {net} fib daddr type local {m}dnat ip to {to}");
         let _ = writeln!(post, "    iifname \"br0\" oifname \"br0\" ip daddr {} {}snat ip to {ip}", a.destino, l4(a.proto, &if a.puerto > 0 { a.puerto.to_string() } else { set(&p).trim_matches(['{', '}', ' ']).to_string() }));
     }
-    let _ = write!(s, "  chain antes {{\n    type nat hook prerouting priority dstnat; policy accept;\n{pre}{pa}  }}\n  chain despues {{\n    type nat hook postrouting priority srcnat; policy accept;\n{post}{nat42}{nv}    ip saddr {{ {} }} oifname \"{wan}\" masquerade\n  }}\n}}\n", nets.join(", "));
+    let _ = write!(s, "  chain antes {{\n    type nat hook prerouting priority dstnat; policy accept;\n{pre}{ppre}{pa}  }}\n  chain despues {{\n    type nat hook postrouting priority srcnat; policy accept;\n{post}{nat42}{nv}    ip saddr {{ {} }} oifname \"{wan}\" masquerade\n  }}\n}}\n", nets.join(", "));
     s + &tg
 }
 
@@ -75,7 +76,7 @@ pub fn nft(c: &Conf) -> String {
 pub fn dnsmasq(c: &Conf) -> String {
     let l = &c.lan;
     // «constructor»: anuncia en casa el prefijo IPv6 que tenga br0 en cada momento, y retira el anterior si cambia
-    let ra = if c.ipv6.modo == Modo6::No { "" } else { "enable-ra\ndhcp-range=::,constructor:br0,ra-only,64,1h\ndhcp-option=option6:dns-server,[fe80::]\n" };
+    let ra = if c.ipv6.modo == Modo6::No && !(c.dn42.activo && c.dn42.red_casa && !c.dn42.prefijo6.is_empty()) { "" } else { "enable-ra\ndhcp-range=::,constructor:br0,ra-only,64,1h\ndhcp-option=option6:dns-server,[fe80::]\n" };
     let mut s = format!("# escrito por brouter: los cambios se hacen en la web\nport=0\ninterface=br0\nbind-dynamic\nexcept-interface=lo\ndhcp-authoritative\ndhcp-range={},{},{}h\ndhcp-option=option:router,{ip}\ndhcp-option=option:dns-server,{ip}\ndhcp-option=option:ntp-server,{ip}\ndomain={}\ndhcp-leasefile=/var/lib/brouter/prestadas\n{ra}", c.lan_host(l.desde), c.lan_host(l.hasta), l.horas, l.dominio, ip = l.ip);
     for e in c.equipos.iter().filter(|e| !e.ip.is_empty() || !e.nombre.is_empty()) {
         let _ = writeln!(s, "dhcp-host={}", [&e.mac, &e.ip, &e.nombre].iter().filter(|x| !x.is_empty()).map(|x| x.as_str()).collect::<Vec<_>>().join(","));

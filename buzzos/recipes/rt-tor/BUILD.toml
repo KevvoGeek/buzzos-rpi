@@ -1,0 +1,8 @@
+name = "rt-tor"
+version = "1.0"
+description = "Tor: Navega de forma anónima desde cualquier equipo de casa, también por webs .onion"
+license = "MIT"
+depends = ["brouter", "tor"]
+build = '''
+install -Dm644 $RECIPE/tor.toml $PKG/usr/share/brouter/complementos/tor.toml
+'''

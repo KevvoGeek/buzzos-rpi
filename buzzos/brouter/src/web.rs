@@ -25,8 +25,8 @@ fn keep(mut n: Conf, old: &Conf) -> Conf { if n.wifi.clave.is_empty() { n.wifi.c
 impl Ctx {
     fn save(&self, c: &Conf) -> Result<(), String> { crate::write(&self.dir.join("router.toml"), &toml::to_string(c).map_err(|e| e.to_string())?, 0o600) }
     /// Aplica `n`. Al disco no llega hasta que se confirma: un corte de luz a mitad también vuelve a lo de antes
-    fn change(&self, n: Conf) -> Result<(), String> {
-        conf::check(&n)?;
+    fn change(&self, mut n: Conf) -> Result<(), String> {
+        crate::dn42::tidy(&mut n); conf::check(&n)?;
         let mut back = self.back.lock().unwrap(); let mut cur = self.conf.lock().unwrap();
         if let Err(e) = (self.apply)(&n) { let _ = (self.apply)(&cur); return Err(e); }
         // al cambiar el Wi-Fi o la red hay que volver a conectarse antes de poder confirmar: más tiempo
@@ -82,6 +82,8 @@ impl Ctx {
                 // no toca la red: entra sin tener que confirmarlo
                 "permitir" | "bloquear" => { let Some(d) = crate::anuncios::domain(&s("dominio")) else { return bad("Eso no es un dominio") }; if self.back.lock().unwrap().is_some() { return bad("Confirma antes el cambio pendiente"); } let mut c = self.conf.lock().unwrap(); let mut n = c.clone(); let a = &mut n.anuncios; a.permitir.retain(|x| *x != d); a.bloquear.retain(|x| *x != d); if q == "permitir" { a.permitir.push(d) } else { a.bloquear.push(d) } conf::check(&n).map_err(|e| (400, e))?; self.save(&n).map_err(|e| (400, e))?; *c = n; Ok(json!({})) }
                 _ => bad("No existe") } }
+            (Method::Get, "parental") => Ok(crate::parental::status(&self.conf.lock().unwrap())),
+            (Method::Post, "parental") => { if self.demo { return bad("En la demo no se cambia el sistema"); } let c = self.conf.lock().unwrap().clone(); e(crate::parental::order(&c, &s("que"), &s("nombre"), body["minutos"].as_u64().unwrap_or(0))) }
             (Method::Get, "antenas") => Ok(json!({ "lista": crate::antena::list(self.demo), "usb": crate::antena::usb(self.demo) })),
             (Method::Get, "registro") => Ok(crate::vigila::journal(self.demo)),
             (Method::Get, "avisos") => Ok(crate::vigila::list(self.demo)),

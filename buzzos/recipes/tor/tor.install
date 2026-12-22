@@ -1,0 +1,10 @@
+post_install() {
+  getent group tor >/dev/null || groupadd -r tor
+  getent passwd tor >/dev/null || useradd -r -c 'Tor' -d /var/lib/tor -g tor -s /bin/false tor
+  install -d -o tor -g tor -m700 /var/lib/tor
+}
+post_upgrade() { post_install; }
+pre_remove() {
+  rm -rf /var/lib/tor
+  userdel tor >/dev/null 2>&1 || true; groupdel tor >/dev/null 2>&1 || true
+}

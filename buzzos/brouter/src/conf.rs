@@ -29,8 +29,9 @@ impl Default for Wan { fn default() -> Self { Wan { puerto: "eth0".into(), modo:
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Lan { pub modo: LanMode, pub puertos: Vec<String>, pub ip: String, pub desde: u8, pub hasta: u8, pub horas: u16, pub dominio: String }
-impl Default for Lan { fn default() -> Self { Lan { modo: LanMode::Wifi, puertos: vec![], ip: "192.168.77.1".into(), desde: 100, hasta: 249, horas: 12, dominio: "casa".into() } } }
+/// `mascara`: 24 de fábrica; más pequeña (hasta /29) cuando la casa usa la red de DN42. `desde` y `hasta` son el último número
+pub struct Lan { pub modo: LanMode, pub puertos: Vec<String>, pub ip: String, pub mascara: u8, pub desde: u8, pub hasta: u8, pub horas: u16, pub dominio: String }
+impl Default for Lan { fn default() -> Self { Lan { modo: LanMode::Wifi, puertos: vec![], ip: "192.168.77.1".into(), mascara: 24, desde: 100, hasta: 249, horas: 12, dominio: "casa".into() } } }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -160,13 +161,36 @@ pub struct Lista { pub activo: bool, pub nombre: String, pub url: String }
 /// Bloqueador de anuncios. `libres`: MAC de los equipos a los que no se les bloquea nada. `forzar`: nadie usa otro DNS
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Anuncios { pub activo: bool, pub forzar: bool, pub registro: bool, pub permitir: Vec<String>, pub bloquear: Vec<String>, pub libres: Vec<String>, #[serde(rename = "lista")] pub listas: Vec<Lista> }
+pub struct Anuncios { pub activo: bool, pub forzar: bool, pub registro: bool, pub pagina: bool, pub permitir: Vec<String>, pub bloquear: Vec<String>, pub libres: Vec<String>, #[serde(rename = "lista")] pub listas: Vec<Lista> }
 impl Default for Anuncios { fn default() -> Self {
     let h = "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/wildcard/"; let l = |on: bool, n: &str, u: String| Lista { activo: on, nombre: n.into(), url: u };
-    Anuncios { activo: true, forzar: true, registro: true, permitir: vec![], bloquear: vec![], libres: vec![], listas: vec![
+    Anuncios { activo: true, forzar: true, registro: true, pagina: true, permitir: vec![], bloquear: vec![], libres: vec![], listas: vec![
         l(true, "Anuncios y rastreadores (StevenBlack)", "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts".into()), l(true, "Virus y estafas (HaGeZi)", format!("{h}tif.mini-onlydomains.txt")), l(true, "Espionaje de teles LG (HaGeZi)", format!("{h}native.lgwebos-onlydomains.txt")), l(true, "Espionaje de teles Samsung (HaGeZi)", format!("{h}native.samsung-onlydomains.txt")),
         l(false, "Más estricta (HaGeZi Pro)", format!("{h}pro-onlydomains.txt")), l(false, "Prudente, rara vez falla (OISD)", "https://small.oisd.nl/domainswild2".into()), l(false, "AdGuard DNS", "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt".into()), l(false, "Apuestas (HaGeZi)", format!("{h}gambling.mini-onlydomains.txt")), l(false, "Contenido adulto (HaGeZi)", format!("{h}nsfw-onlydomains.txt")) ] }
 } }
+
+/// Control parental: perfiles con sus equipos, qué se les filtra y cuándo se quedan sin internet
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Parental { #[serde(rename = "perfil")] pub perfiles: Vec<Perfil> }
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Perfil {
+    pub activo: bool, pub nombre: String,
+    /// MAC de sus equipos (con IP fija: el DNS los reconoce por ella)
+    pub equipos: Vec<String>,
+    pub adultos: bool, pub apuestas: bool, pub redes: bool,
+    /// búsqueda segura en Google, YouTube, Bing y DuckDuckGo
+    pub seguro: bool,
+    pub bloquear: Vec<String>, pub permitir: Vec<String>,
+    /// ratos sin internet
+    #[serde(rename = "franja")] pub franjas: Vec<Franja>,
+}
+impl Default for Perfil { fn default() -> Self { Perfil { activo: true, nombre: String::new(), equipos: vec![], adultos: true, apuestas: true, redes: false, seguro: true, bloquear: vec![], permitir: vec![], franjas: vec![] } } }
+/// Días: 0 es lunes. «desde» y «hasta» como 22:00; si «hasta» es antes, acaba al día siguiente
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct Franja { pub dias: Vec<u8>, pub desde: String, pub hasta: String }
 
 /// Complemento de la tienda: si está encendido y sus ajustes
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
@@ -189,15 +213,16 @@ impl Default for Bgp { fn default() -> Self { Bgp { activo: false, asn: 0, id: S
 pub struct Par42 { pub activo: bool, pub nombre: String, pub asn: u32, pub punto: String, pub tipo: Tipo42, pub puerto: u16, pub publica: String, pub ip: String, pub mia: String }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Dn42 { pub activo: bool, pub asn: u32, pub ip: String, pub prefijo4: String, pub prefijo6: String, pub casa: bool, pub dns: bool, #[serde(rename = "vecino")] pub vecinos: Vec<Par42> }
-impl Default for Dn42 { fn default() -> Self { Dn42 { activo: false, asn: 0, ip: String::new(), prefijo4: String::new(), prefijo6: String::new(), casa: true, dns: true, vecinos: vec![] } } }
+/// `red_casa`: la red de casa es la de DN42: cada equipo con su IPv4 de la red y su IPv6 de la primera /64, sin NAT hacia DN42
+pub struct Dn42 { pub activo: bool, pub asn: u32, pub ip: String, pub prefijo4: String, pub prefijo6: String, pub casa: bool, pub red_casa: bool, pub dns: bool, #[serde(rename = "vecino")] pub vecinos: Vec<Par42> }
+impl Default for Dn42 { fn default() -> Self { Dn42 { activo: false, asn: 0, ip: String::new(), prefijo4: String::new(), prefijo6: String::new(), casa: true, red_casa: false, dns: true, vecinos: vec![] } } }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct Conf {
     /// el asistente del primer día ya se ha terminado
     pub listo: bool,
-    pub wan: Wan, pub lan: Lan, pub wifi: Wifi, pub cortafuegos: Cortafuegos, pub ipv6: Ipv6, pub bgp: Bgp, pub dn42: Dn42, pub actualizar: Actualizar, pub vpn: Vpn, pub anuncios: Anuncios, pub ddns: Ddns, pub vigilar: Vigilar,
+    pub wan: Wan, pub lan: Lan, pub wifi: Wifi, pub cortafuegos: Cortafuegos, pub ipv6: Ipv6, pub bgp: Bgp, pub dn42: Dn42, pub actualizar: Actualizar, pub vpn: Vpn, pub anuncios: Anuncios, pub parental: Parental, pub ddns: Ddns, pub vigilar: Vigilar,
     #[serde(rename = "tunel")] pub tuneles: Vec<Tunel>,
     pub complementos: std::collections::BTreeMap<String, Complemento>,
     #[serde(rename = "ruta")] pub rutas: Vec<Ruta>,
@@ -218,7 +243,11 @@ impl Conf {
     }
     /// Puertos de cable que forman parte de la red de casa
     pub fn members(&self) -> Vec<String> { match self.lan.modo { LanMode::Wifi => vec![], LanMode::Cable | LanMode::Vlan => vec![self.wan.puerto.clone()], LanMode::Puertos => self.lan.puertos.clone() } }
-    pub fn lan_net(&self) -> String { let o = ip4(&self.lan.ip).unwrap_or(Ipv4Addr::UNSPECIFIED).octets(); format!("{}.{}.{}.0/24", o[0], o[1], o[2]) }
+    pub fn lan_mask(&self) -> u8 { self.lan.mascara.clamp(24, 30) }
+    /// Primer y último número de la red de casa (la red y la difusión)
+    pub fn lan_span(&self) -> (u8, u8) { let o = ip4(&self.lan.ip).unwrap_or(Ipv4Addr::UNSPECIFIED).octets()[3]; let n = 1u16 << (32 - self.lan_mask()); let b = (o as u16 / n * n) as u8; (b, (b as u16 + n - 1) as u8) }
+    pub fn lan_net(&self) -> String { let o = ip4(&self.lan.ip).unwrap_or(Ipv4Addr::UNSPECIFIED).octets(); format!("{}.{}.{}.{}/{}", o[0], o[1], o[2], self.lan_span().0, self.lan_mask()) }
+    pub fn lan_netmask(&self) -> String { Ipv4Addr::from(u32::MAX << (32 - self.lan_mask())).to_string() }
     pub fn lan_host(&self, n: u8) -> String { let o = ip4(&self.lan.ip).unwrap_or(Ipv4Addr::UNSPECIFIED).octets(); format!("{}.{}.{}.{n}", o[0], o[1], o[2]) }
 }
 
@@ -262,8 +291,9 @@ pub fn check(c: &Conf) -> Result<(), String> {
         no(w.modo != WanMode::Dhcp, "Con internet y la casa por el mismo cable, internet tiene que llevar una IP fija (o PPPoE), y el DHCP del otro router tiene que estar apagado".into())?;
     }
     let ip = ip4(&l.ip).filter(|i| i.is_private()).ok_or("La IP del router tiene que ser privada, por ejemplo 192.168.77.1")?;
-    no(!matches!(ip.octets()[3], 0 | 255), "La IP del router no puede acabar en 0 ni en 255".into())?;
-    no(l.desde > 0 && l.desde <= l.hasta && l.hasta < 255, "El rango de direcciones no es válido".into())?;
+    no((24..=29).contains(&l.mascara), "La máscara de la red de casa va de /24 a /29".into())?; let (b0, b1) = c.lan_span();
+    no(!matches!(ip.octets()[3], x if x == b0 || x == b1), "La IP del router no puede ser la primera ni la última de la red".into())?;
+    no(l.desde > b0 && l.desde <= l.hasta && l.hasta < b1, "El rango de direcciones no es válido".into())?;
     no(!(l.desde..=l.hasta).contains(&ip.octets()[3]), "La IP del router no puede estar dentro del rango que se reparte".into())?;
     no((1..=720).contains(&l.horas), "Las direcciones se prestan entre 1 y 720 horas".into())?;
     no(host(&l.dominio), "El nombre de la red solo puede llevar letras, números y guiones".into())?;
@@ -293,7 +323,7 @@ pub fn check(c: &Conf) -> Result<(), String> {
         no(!c.rutas[..i].iter().any(|o| o.destino == r.destino && o.metrica == r.metrica), format!("Hay dos rutas iguales a {}", r.destino))?;
         no(r.destino != c.lan_net(), "Esa red es la de casa".into())?;
     }
-    no(c.dn42.vecinos.len() <= 100, "Hay demasiadas entradas".into())?; crate::dn42::check(c)?; crate::tienda::check(c)?; crate::vpn::check(c)?; crate::anuncios::check(c)?; crate::ddns::check(c)?; crate::vigila::check(c)?; no(c.actualizar.hora < 24, "La hora va de 0 a 23".into())?;
+    no(c.dn42.vecinos.len() <= 100, "Hay demasiadas entradas".into())?; crate::dn42::check(c)?; crate::tienda::check(c)?; crate::vpn::check(c)?; crate::anuncios::check(c)?; crate::parental::check(c)?; crate::ddns::check(c)?; crate::vigila::check(c)?; no(c.actualizar.hora < 24, "La hora va de 0 a 23".into())?;
     let b = &c.bgp;
     if b.activo {
         no(b.asn > 0 && b.asn != 23456, "Falta tu número de AS".into())?;
@@ -311,7 +341,7 @@ pub fn check(c: &Conf) -> Result<(), String> {
         }
     }
     no(c.equipos.len() <= 500 && c.abrir.len() <= 200 && c.reglas.len() <= 200, "Hay demasiadas entradas".into())?;
-    let inside = |s: &str| ip4(s).is_some_and(|a| a.octets()[..3] == ip.octets()[..3] && a != ip && !matches!(a.octets()[3], 0 | 255));
+    let (b0, b1) = c.lan_span(); let inside = |s: &str| ip4(s).is_some_and(|a| a.octets()[..3] == ip.octets()[..3] && a != ip && a.octets()[3] > b0 && a.octets()[3] < b1);
     for (i, e) in c.equipos.iter().enumerate() {
         no(mac(&e.mac), format!("«{}» no es una dirección MAC", e.mac))?;
         no(e.nombre.is_empty() || host(&e.nombre), format!("El nombre «{}» solo puede llevar letras, números y guiones", e.nombre))?;

@@ -198,7 +198,6 @@ Rechaza los prefijos anunciados por quien no es su dueño	Rejects prefixes annou
 Nombre (minúsculas, sin espacios)	Name (lowercase, no spaces)
 Su servidor y puerto	Their server and port
 ejemplo.net:20001	example.net:20001
-Mi puerto (UDP)	My port (UDP)
 Qué le doy	What I send them
 Completo: todo, lo normal en DN42	Full: everything, the usual in DN42
 Upstream: solo lo mío y mis downstream	Upstream: only mine and my downstreams
@@ -208,13 +207,12 @@ Route server o recolector	Route server or collector
 Su clave pública de WireGuard	Their WireGuard public key
 Su IP en el túnel	Their IP in the tunnel
 Mi IP en el túnel	My IP in the tunnel
-Faltan el nombre, el AS, la clave o la IP	Name, AS, key or IP missing
+Faltan el nombre, el AS, su servidor, la clave o la IP	Name, AS, their server, key or IP missing
 Una red de aficionados para aprender enrutamiento de verdad. Cada vecino va por su propio túnel WireGuard y nada se mezcla con internet.	A hobbyist network for learning real routing. Each neighbor has its own WireGuard tunnel and nothing mixes with the internet.
 Conectarse a DN42	Connect to DN42
 Rellena antes «Mi red»	Fill in “My network” first
 Servidor	Server
-Llama él	They connect to us
-Todavía no hay vecinos. Pide a alguien de DN42 que se conecte contigo y dale los datos de «Mi red».	No neighbors yet. Ask someone on DN42 to peer with you and give them the details in “My network”.
+Todavía no hay vecinos. Pide a alguien de DN42 su servidor, su clave e IP del túnel, y dale tu clave de «Mi red». El router se conecta a él: no hace falta abrir puertos.	No neighbors yet. Ask someone on DN42 for their server, key and tunnel IP, and give them your key from “My network”. The router connects to them: no ports need opening.
 Mi red en DN42	My DN42 network
 Son los datos con los que te registraste en el registro de DN42 (dn42.dev). Sin registrarte, los demás rechazarán tus rutas.	The details you registered in the DN42 registry (dn42.dev). Without registering, others will reject your routes.
 De 4242420000 a 4242423999	From 4242420000 to 4242423999
@@ -223,7 +221,7 @@ Una de esa red	One from that network
 Mi red IPv6	My IPv6 network
 Opcional	Optional
 Mi clave pública	My public key
-Dásela a tus vecinos, con tu puerto y tu IP	Give it to your neighbors, with your port and IP
+Dásela a tus vecinos, con tu IP del túnel. El router se conecta a ellos	Give it to your neighbors, with your tunnel IP. The router connects to them
 Desde casa	From home
 Los equipos de casa entran en DN42	Home devices can access DN42
 Salen con la IP del router; nadie de DN42 llega a ellos	They use the router's IP; nobody on DN42 can reach them
@@ -390,12 +388,12 @@ El nombre de una regla es demasiado largo	A rule name is too long
 El nombre de una ruta es demasiado largo	A route name is too long
 El nombre del vecino «{}» empieza por letra y solo lleva letras, números y guiones	The neighbor name “{}” must start with a letter and contain only letters, digits and hyphens
 El nombre del Wi-Fi tiene entre 1 y 32 letras	The Wi-Fi name must be 1 to 32 characters
-El nombre o el puerto de «{}» ya lo usa otro vecino	The name or port of “{}” is already used by another neighbor
+El nombre «{}» ya lo usa otro vecino	The name “{}” is already used by another neighbor
+Falta el servidor de «{}»: ejemplo.net:20001	The server of “{}” is missing: example.net:20001
 El nombre «{}» lleva hasta 11 letras minúsculas o números	The name “{}” must be up to 11 lowercase letters or digits
 El país va con dos letras, por ejemplo ES	The country is two letters, for example ES
 El prefijo IPv6 de casa tiene que ser un /64, por ejemplo 2001:db8:1:1::/64	The home IPv6 prefix must be a /64, for example 2001:db8:1:1::/64
 El puerto de internet no es válido	The internet port is not valid
-El puerto de «{}» tiene que ser 1024 o más	The port of “{}” must be 1024 or higher
 El rango de direcciones no es válido	The address range is not valid
 El vecino «{}» está repetido	Neighbor “{}” is duplicated
 Elige qué puertos son de casa: tienen que ser distintos del de internet	Choose which ports are for home: they must differ from the internet one
@@ -729,3 +727,62 @@ No hay nada enchufado, o no le llega corriente.	Nothing is plugged in, or it get
 USB y antenas	USB and antennas
 Intentos de conexión, al detalle	Connection attempts in detail
 Este adaptador es básico y su controlador falla a ratos haciendo de router: el Wi-Fi puede ir lento o quedarse atascado.	This is a basic adapter and its driver fails now and then when acting as a router: Wi-Fi may be slow or get stuck.
+Con una IP IPv6 (fe80::… o fd…) va una sola sesión MP-BGP sobre IPv6 con Extended Next Hop: lleva tus rutas IPv4 e IPv6 a la vez.	With an IPv6 address (fe80::… or fd…) a single MP-BGP session over IPv6 with Extended Next Hop carries both your IPv4 and IPv6 routes.
+Vuelve a conectarte al Wi-Fi y abre https://{} antes de 3 minutos para conservar el cambio; si no, el router vuelve solo a lo de antes	Reconnect to the Wi-Fi and open https://{} within 3 minutes to keep the change; otherwise the router goes back on its own
+La red de casa es mi red de DN42	My home network is my DN42 network
+Cada equipo recibe su IPv4 de tu red y su IPv6 de la primera /64. El router pasa a tener la IP de arriba y caben tantos equipos como tu red	Each device gets an IPv4 from your network and an IPv6 from the first /64. The router takes the IP above, and your network sets how many devices fit
+Desde DN42 nadie entra en casa, salvo los puertos que abras. Las IP fijas de equipos que no sean de la nueva red se olvidan.	Nobody on DN42 can reach your home, except ports you open. Fixed device IPs outside the new network are dropped.
+La red de casa tiene que ser la de DN42	The home network must be the DN42 one
+La máscara de la red de casa va de /24 a /29	The home network mask goes from /24 to /29
+La IP del router no puede ser la primera ni la última de la red	The router IP can't be the first or last of the network
+Control parental	Parental controls
+Enseñar una página al bloquear	Show a page when blocking
+En vez de un error, la web bloqueada dice por qué. En las que van cifradas (https) el navegador solo puede enseñarla si vuelve a probar sin cifrar	Instead of an error, the blocked site says why. On encrypted sites (https) the browser can only show it if it retries without encryption
+Sin internet hasta que se lo devuelvas	No internet until you restore it
+Sin internet por el horario hasta las {}	No internet (schedule) until {}
+Sin internet hasta las {}	No internet until {}
+Con permiso hasta las {}	Allowed until {}
+Con internet	Online
+adultos	adult content
+apuestas	gambling
+redes sociales	social media
+búsqueda segura	safe search
+Perfil nuevo	New profile
+Editar perfil	Edit profile
+Peques	Kids
+Qué no se abre	What's blocked
+Contenido para adultos	Adult content
+Apuestas	Gambling
+Redes sociales	Social media
+TikTok, Instagram, Snapchat, X, Discord, Twitch…	TikTok, Instagram, Snapchat, X, Discord, Twitch…
+Búsqueda segura	SafeSearch
+Google, YouTube, Bing y DuckDuckGo sin contenido para adultos	Google, YouTube, Bing and DuckDuckGo without adult content
+Bloquear también	Also block
+Permitir siempre	Always allow
+Sin internet	No internet
+Hasta	Until
+Lunes	Monday
+Martes	Tuesday
+Miércoles	Wednesday
+Jueves	Thursday
+Viernes	Friday
+Sábado	Saturday
+Domingo	Sunday
+Añadir un rato sin internet	Add an offline period
+Ya hay un perfil con ese nombre	There is already a profile with that name
+Cada rato sin internet necesita días y horas	Each offline period needs days and times
+Para los equipos de los peques: qué no se abre y a qué horas se quedan sin internet. Vale para cualquier equipo, sin instalar nada en él.	For the kids' devices: what won't open and when they go offline. Works on any device, with nothing to install.
+Sin equipos	No devices
+Devolver internet	Restore internet
+Cortar 1 hora	Cut off for 1 hour
+Cortar ya	Cut off now
+Todavía no hay ningún perfil. Crea uno y elige sus equipos.	There are no profiles yet. Create one and choose its devices.
+Con datos móviles o una VPN, el equipo se lo salta. Los cortes a mano se olvidan si el router se reinicia.	With mobile data or a VPN, the device gets around it. Manual cut-offs are forgotten if the router restarts.
+Ese perfil no existe	That profile doesn't exist
+Hay demasiados perfiles	There are too many profiles
+Cada perfil necesita un nombre (como mucho 40 letras)	Each profile needs a name (40 characters at most)
+Hay dos perfiles con el nombre «{}»	There are two profiles called “{}”
+«{}»: hay demasiadas entradas	“{}”: too many entries
+«{}»: para el control parental, guarda antes siempre la misma IP a cada equipo	“{}”: for parental controls, first give each device a fixed IP
+Un equipo solo puede estar en un perfil	A device can only be in one profile
+«{}»: cada rato sin internet necesita días y horas, como 22:00	“{}”: each offline period needs days and times, like 22:00
