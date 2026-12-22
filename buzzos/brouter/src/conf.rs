@@ -158,6 +158,10 @@ impl Default for Vigilar { fn default() -> Self { Vigilar { nuevos: Nuevos::Avis
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct Lista { pub activo: bool, pub nombre: String, pub url: String }
+/// Rendimiento (src/rendimiento.rs). `acelerar`: flowtable; `cpu`: siempre a la máxima frecuencia; `pcie3`: PCIe Gen3 en la Pi 5
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Rendimiento { pub acelerar: bool, pub cpu: bool, pub pcie3: bool }
 /// Bloqueador de anuncios. `libres`: MAC de los equipos a los que no se les bloquea nada. `forzar`: nadie usa otro DNS
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -202,11 +206,18 @@ pub struct Complemento { pub activo: bool, pub ajustes: std::collections::BTreeM
 pub enum Tipo42 { #[default] Completo, Upstream, Peer, Downstream, Routeserver }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
-pub struct Vecino { pub activo: bool, pub nombre: String, pub asn: u32, pub ip: String, pub clave: String, pub tipo: Tipo, pub multihop: bool, pub privado: bool, pub as_set: String, pub limite: u32, pub prepend: u8 }
+pub struct Vecino { pub activo: bool, pub nombre: String, pub asn: u32, pub ip: String, pub clave: String, pub tipo: Tipo, pub multihop: bool, pub privado: bool, pub as_set: String, pub limite: u32, pub prepend: u8,
+    /// Túnel hasta el vecino («bgp-NOMBRE»), como en DN42. `ip`/`ip6`: las suyas dentro del túnel; `mia`/`mia6`: las mías, con su máscara.
+    /// GRE: `remoto`, su IP pública, y `local`, la mía (vacía: la de internet). WireGuard: `remoto` es servidor:puerto y `publica`, su clave
+    pub tunel: TunBgp, pub remoto: String, pub local: String, pub publica: String, pub ip6: String, pub mia: String, pub mia6: String, pub mtu: u16 }
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum TunBgp { #[default] Ninguno, Gre, Wireguard }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Bgp { pub activo: bool, pub asn: u32, pub id: String, pub prefijos: Vec<String>, pub sistema: bool, pub defecto: bool, pub rpki: bool, #[serde(rename = "vecino")] pub vecinos: Vec<Vecino> }
-impl Default for Bgp { fn default() -> Self { Bgp { activo: false, asn: 0, id: String::new(), prefijos: vec![], sistema: true, defecto: true, rpki: true, vecinos: vec![] } } }
+/// `casa`: la red de casa usa mis prefijos (la primera /64 del primer IPv6 y, si hay, el primer IPv4), con salida por mis vecinos BGP
+pub struct Bgp { pub activo: bool, pub asn: u32, pub id: String, pub prefijos: Vec<String>, pub sistema: bool, pub defecto: bool, pub rpki: bool, pub casa: bool, #[serde(rename = "vecino")] pub vecinos: Vec<Vecino> }
+impl Default for Bgp { fn default() -> Self { Bgp { activo: false, asn: 0, id: String::new(), prefijos: vec![], sistema: true, defecto: true, rpki: true, casa: false, vecinos: vec![] } } }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
@@ -222,7 +233,7 @@ impl Default for Dn42 { fn default() -> Self { Dn42 { activo: false, asn: 0, ip:
 pub struct Conf {
     /// el asistente del primer día ya se ha terminado
     pub listo: bool,
-    pub wan: Wan, pub lan: Lan, pub wifi: Wifi, pub cortafuegos: Cortafuegos, pub ipv6: Ipv6, pub bgp: Bgp, pub dn42: Dn42, pub actualizar: Actualizar, pub vpn: Vpn, pub anuncios: Anuncios, pub parental: Parental, pub ddns: Ddns, pub vigilar: Vigilar,
+    pub wan: Wan, pub lan: Lan, pub wifi: Wifi, pub cortafuegos: Cortafuegos, pub ipv6: Ipv6, pub bgp: Bgp, pub dn42: Dn42, pub actualizar: Actualizar, pub vpn: Vpn, pub anuncios: Anuncios, pub parental: Parental, pub rendimiento: Rendimiento, pub ddns: Ddns, pub vigilar: Vigilar,
     #[serde(rename = "tunel")] pub tuneles: Vec<Tunel>,
     pub complementos: std::collections::BTreeMap<String, Complemento>,
     #[serde(rename = "ruta")] pub rutas: Vec<Ruta>,
@@ -252,6 +263,17 @@ impl Conf {
 }
 
 pub fn ip4(s: &str) -> Option<Ipv4Addr> { s.parse().ok() }
+/// Al cambiar la red de casa (a mano, con DN42 o con mis prefijos de BGP), las IP fijas y los puertos abiertos que eran de la red de
+/// antes pasan a la nueva con el mismo número de equipo (192.168.77.29 → 172.23.38.29). Las que no caben se quedan sin IP fija (DHCP)
+pub fn renumber(old: &Lan, c: &mut Conf) {
+    let net = |ip: &str, m: u8| -> Option<(u32, u32)> { let m = m.clamp(24, 30) as u32; let i = u32::from(ip4(ip)?); let base = i & (u32::MAX << (32 - m)); Some((base, 1 << (32 - m))) };
+    let (Some((ob, on)), Some((nb, nn)), Some(router)) = (net(&old.ip, old.mascara), net(&c.lan.ip, c.lan.mascara), ip4(&c.lan.ip)) else { return };
+    if ob == nb && on == nn { return; }
+    let map = |s: &str| -> Option<Option<String>> { let a = u32::from(ip4(s)?); if a & !(on - 1) != ob { return None; } let k = a - ob; let x = nb + k;
+        Some((k > 0 && k < nn - 1 && x != u32::from(router)).then(|| Ipv4Addr::from(x).to_string())) };
+    for e in &mut c.equipos { if let Some(m) = map(&e.ip) { e.ip = m.unwrap_or_default(); } else if ip4(&e.ip).is_some_and(|a| u32::from(a) & !(nn - 1) != nb || a == router) { e.ip.clear(); } }
+    for a in &mut c.abrir { if let Some(Some(m)) = map(&a.destino) { a.destino = m; } }
+}
 /// «10.0.0.5» o «10.0.0.0/8»
 pub fn net4(s: &str) -> bool { match s.split_once('/') { None => ip4(s).is_some(), Some((a, b)) => ip4(a).is_some() && b.parse::<u8>().is_ok_and(|n| n <= 32 && b == n.to_string()) } }
 /// Red IPv4 o IPv6 escrita con su dirección base: «10.0.0.0/8», «2001:db8::/48»
@@ -290,7 +312,9 @@ pub fn check(c: &Conf) -> Result<(), String> {
         no(w.vlan == 0, "Con un switch normal no se pueden usar VLAN".into())?;
         no(w.modo != WanMode::Dhcp, "Con internet y la casa por el mismo cable, internet tiene que llevar una IP fija (o PPPoE), y el DHCP del otro router tiene que estar apagado".into())?;
     }
-    let ip = ip4(&l.ip).filter(|i| i.is_private()).ok_or("La IP del router tiene que ser privada, por ejemplo 192.168.77.1")?;
+    // o la primera de mi prefijo IPv4 de BGP, si la casa lo usa
+    let mine = crate::bgp::casa(c).0.map(|(n, _)| { let o = n.octets(); std::net::Ipv4Addr::new(o[0], o[1], o[2], o[3] + 1) });
+    let ip = ip4(&l.ip).filter(|i| i.is_private() || Some(*i) == mine).ok_or("La IP del router tiene que ser privada, por ejemplo 192.168.77.1")?;
     no((24..=29).contains(&l.mascara), "La máscara de la red de casa va de /24 a /29".into())?; let (b0, b1) = c.lan_span();
     no(!matches!(ip.octets()[3], x if x == b0 || x == b1), "La IP del router no puede ser la primera ni la última de la red".into())?;
     no(l.desde > b0 && l.desde <= l.hasta && l.hasta < b1, "El rango de direcciones no es válido".into())?;
@@ -329,15 +353,22 @@ pub fn check(c: &Conf) -> Result<(), String> {
         no(b.asn > 0 && b.asn != 23456, "Falta tu número de AS".into())?;
         no(ip4(&b.id).is_some_and(|i| !i.is_unspecified()), "El identificador del router es una IPv4, por ejemplo la pública".into())?;
         for p in &b.prefijos { no(cidr(p).is_some_and(|c| c.1 > 0), format!("«{p}» no es un prefijo válido"))?; }
+        if b.casa {
+            let (v4, v6) = crate::bgp::casa(c);
+            no(v4.is_some() || v6.is_some(), "Para usar tus prefijos en casa hace falta uno IPv6 de /64 o más grande, o uno IPv4 de /24 a /29".into())?;
+            no(v4.is_none() || !(c.dn42.activo && c.dn42.red_casa), "La IPv4 de casa no puede ser a la vez la de DN42 y la de tu BGP".into())?;
+            if let Some((n, l)) = v4 { no(c.lan_net() == format!("{n}/{l}"), "La red de casa tiene que ser tu prefijo IPv4".into())?; }
+        }
         for (i, v) in b.vecinos.iter().enumerate() {
             no(host(&v.nombre) && v.nombre.starts_with(|c: char| c.is_ascii_alphabetic()), format!("El nombre del vecino «{}» empieza por letra y solo lleva letras, números y guiones", v.nombre))?;
             no(v.asn > 0, format!("Falta el AS de «{}»", v.nombre))?;
             no((v.tipo == Tipo::Ibgp) == (v.asn == b.asn), format!("«{}»: iBGP es para tus propios routers, con tu mismo AS; los demás llevan otro", v.nombre))?;
-            no(v.ip.parse::<IpAddr>().is_ok(), format!("La IP de «{}» no es válida", v.nombre))?;
+            no(v.ip.parse::<IpAddr>().is_ok() || (v.tunel != TunBgp::Ninguno && v.ip.is_empty() && !v.ip6.is_empty()), format!("La IP de «{}» no es válida", v.nombre))?;
+            crate::bgp::check_tunel(v)?;
             no(secret(&v.clave) && !v.clave.contains(['"', '\\', '\'']), format!("La clave de «{}» lleva signos que no valen", v.nombre))?;
             no(v.as_set.len() <= 60 && v.as_set.bytes().all(|c| c.is_ascii_alphanumeric() || b"-_:".contains(&c)), format!("El AS-SET de «{}» no es válido", v.nombre))?;
             no(v.prepend <= 10, "Como mucho, 10 repeticiones del AS".into())?;
-            no(!b.vecinos[..i].iter().any(|o| o.nombre.eq_ignore_ascii_case(&v.nombre) || o.ip == v.ip), format!("El vecino «{}» está repetido", v.nombre))?;
+            no(!b.vecinos[..i].iter().any(|o| o.nombre.eq_ignore_ascii_case(&v.nombre) || (!v.ip.is_empty() && o.ip == v.ip)), format!("El vecino «{}» está repetido", v.nombre))?;
         }
     }
     no(c.equipos.len() <= 500 && c.abrir.len() <= 200 && c.reglas.len() <= 200, "Hay demasiadas entradas".into())?;

@@ -786,3 +786,44 @@ Hay dos perfiles con el nombre «{}»	There are two profiles called “{}”
 «{}»: para el control parental, guarda antes siempre la misma IP a cada equipo	“{}”: for parental controls, first give each device a fixed IP
 Un equipo solo puede estar en un perfil	A device can only be in one profile
 «{}»: cada rato sin internet necesita días y horas, como 22:00	“{}”: each offline period needs days and times, like 22:00
+PCIe encendido para un HAT de red o NVMe: se usará desde el próximo reinicio	PCIe turned on for a network or NVMe HAT: it will be used after the next restart
+Puertos de red nuevos: {}. Para usarlos con la casa: Red local → Los equipos se conectan por → Wi-Fi y puertos propios	New network ports: {}. To use them for your home network: Local network → Devices connect through → Wi-Fi and dedicated ports
+Rendimiento	Performance
+Acelerar el tráfico con internet	Speed up internet traffic
+Las conexiones ya abiertas se saltan el cortafuegos: más velocidad con menos CPU. Sirve si tu internet pasa de 1 Gb/s. Mientras esté puesto, no se cuenta el consumo por equipo (el control parental sí sigue cortando)	Connections already open skip the firewall: more speed with less CPU. Useful if your internet is faster than 1 Gb/s. While it is on, usage per device is not counted (parental control can still cut access)
+CPU siempre al máximo	CPU always at full speed
+Algo más rápido al empezar cada descarga, a cambio de más calor y consumo	A bit faster when each download starts, at the cost of more heat and power
+PCIe Gen3 para el HAT de red	PCIe Gen3 for the network HAT
+El doble de ancho entre la Pi y los puertos de 2,5G: hace falta para usar los dos a la vez a tope. La Raspberry Pi no lo garantiza: si falla, quítalo. Vale tras reiniciar	Twice the bandwidth between the Pi and the 2.5G ports: needed to use both at full speed at once. Raspberry Pi does not guarantee it: if it fails, turn it off. Takes effect after a restart
+PCIe Gen3 puesto: se usará desde el próximo reinicio	PCIe Gen3 turned on: it will be used after the next restart
+PCIe Gen3 quitado: vuelve a Gen2 desde el próximo reinicio	PCIe Gen3 turned off: back to Gen2 after the next restart
+Directo, sin túnel	Direct, no tunnel
+Túnel GRE	GRE tunnel
+Túnel WireGuard	WireGuard tunnel
+Cómo se llega	How to reach it
+Su IPv4 en el túnel	Their IPv4 in the tunnel
+Mi IPv4 en el túnel	My IPv4 in the tunnel
+Su IPv6 en el túnel	Their IPv6 in the tunnel
+Mi IPv6 en el túnel	My IPv6 in the tunnel
+Su IP pública	Their public IP
+Su servidor	Their server
+Mi IP pública (vacía: la de internet)	My public IP (empty: the internet one)
+Su clave pública	Their public key
+MTU (0: normal)	MTU (0: default)
+Mi clave pública, para el otro lado: 	My public key, for the other side: 
+GRE no pasa bien por NAT: el router tiene que tener la IP pública que le diste al otro lado, o el router de la operadora dejar pasar GRE hasta él.	GRE does not get through NAT well: the router needs the public IP you gave the other side, or your ISP router must let GRE through to it.
+La red de casa usa mis prefijos	My home network uses my prefixes
+Cada equipo recibe una IPv6 de la primera /64 de tu prefijo y, si tienes un IPv4 de /24 a /29, su IPv4 (el router pasa a tener la primera). Lo que sale con tus direcciones va por tus vecinos BGP; lo demás, por tu operadora	Each device gets an IPv6 from the first /64 of your prefix and, if you have an IPv4 from /24 to /29, its IPv4 (the router takes the first one). Traffic from your addresses goes through your BGP neighbours; the rest, through your ISP
+Para usar tus prefijos en casa hace falta uno IPv6 de /64 o más grande, o uno IPv4 de /24 a /29	To use your prefixes at home you need an IPv6 one of /64 or larger, or an IPv4 one from /24 to /29
+La IPv4 de casa no puede ser a la vez la de DN42 y la de tu BGP	The home IPv4 cannot be both the DN42 one and your BGP one
+La red de casa tiene que ser tu prefijo IPv4	The home network has to be your IPv4 prefix
+Con túnel, el nombre «{}» lleva como mucho 11 letras (el túnel se llama bgp-{})	With a tunnel, the name «{}» can have at most 11 letters (the tunnel is called bgp-{})
+Falta la IP de «{}» dentro del túnel	The IP of «{}» inside the tunnel is missing
+Su {} en el túnel con «{}» no es válida	Their {} in the tunnel with «{}» is not valid
+Su {} en el túnel con «{}» es de la otra familia	Their {} in the tunnel with «{}» is from the other family
+Falta tu {} en el túnel con «{}», como {}	Your {} in the tunnel with «{}» is missing, like {}
+Tu {} y la suya en el túnel con «{}» tienen que ser distintas y de la misma red	Your {} and theirs in the tunnel with «{}» must be different and on the same network
+Falta la IP pública de «{}» (la de su lado del GRE)	The public IP of «{}» is missing (the one on their side of the GRE)
+Tu IP pública para «{}» no es válida	Your public IP for «{}» is not valid
+El servidor de «{}» va con su puerto: ejemplo.net:51820	The server of «{}» needs its port: ejemplo.net:51820
+El MTU de «{}» va de 1280 a 1500	The MTU of «{}» goes from 1280 to 1500

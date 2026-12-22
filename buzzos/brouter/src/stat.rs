@@ -4,7 +4,7 @@ use serde::Serialize;
 use std::{collections::BTreeMap, fs, process::Command};
 
 #[derive(Serialize, Default)]
-pub struct Estado { pub nombre: String, pub version: String, pub modelo: String, pub encendido: u64, pub cpu: [u64; 2], pub memoria: [u64; 2], pub disco: [u64; 2], pub temperatura: f32, pub hora: u64, pub wan: Red, pub lan: Red, pub equipos: Vec<Visto>, pub puertos: Vec<String>, pub pendiente: Option<u64>, pub demo: bool }
+pub struct Estado { pub nombre: String, pub version: String, pub modelo: String, pub encendido: u64, pub cpu: [u64; 2], pub memoria: [u64; 2], pub disco: [u64; 2], pub temperatura: f32, pub hora: u64, pub wan: Red, pub lan: Red, pub equipos: Vec<Visto>, pub puertos: Vec<String>, pub pendiente: Option<u64>, pub demo: bool, pub acelera: bool }
 #[derive(Serialize, Default)]
 pub struct Red { pub interfaz: String, pub ip: String, pub ip6: String, pub activa: bool, pub rx: u64, pub tx: u64 }
 #[derive(Serialize, Default, Clone)]
@@ -45,7 +45,7 @@ pub fn estado(c: &Conf, demo: bool) -> Estado {
     let mem = { let s = rd("/proc/meminfo"); let g = |k: &str| s.lines().find_map(|l| l.strip_prefix(k)).and_then(|l| l.split_whitespace().next()).and_then(|x| x.parse::<u64>().ok()).unwrap_or(0) * 1024; let t = g("MemTotal:"); [t.saturating_sub(g("MemAvailable:")), t] };
     let disco = unsafe { let mut s: libc::statvfs = std::mem::zeroed(); if libc::statvfs(c"/".as_ptr(), &mut s) == 0 { let b = s.f_frsize as u64; [(s.f_blocks as u64 - s.f_bfree as u64) * b, s.f_blocks as u64 * b] } else { [0, 0] } };
     let mut e = Estado { nombre: rd("/etc/hostname"), version: env!("CARGO_PKG_VERSION").into(), modelo: rd("/proc/device-tree/model"), encendido: rd("/proc/uptime").split('.').next().and_then(|s| s.parse().ok()).unwrap_or(0), cpu, memoria: mem, disco,
-        temperatura: rd("/sys/class/thermal/thermal_zone0/temp").parse::<f32>().unwrap_or(0.) / 1000., hora: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), demo, ..Default::default() };
+        acelera: demo || crate::rendimiento::can(), temperatura: rd("/sys/class/thermal/thermal_zone0/temp").parse::<f32>().unwrap_or(0.) / 1000., hora: std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()), demo, ..Default::default() };
     // tarjetas de red de cable (las de verdad tienen «device»)
     e.puertos = fs::read_dir("/sys/class/net").into_iter().flatten().flatten().filter(|d| d.path().join("device").exists() && !d.path().join("wireless").exists() && !d.path().join("phy80211").exists() && !d.path().join("dsa").exists()).map(|d| d.file_name().to_string_lossy().into_owned()).collect(); e.puertos.sort();
     if demo {

@@ -12,7 +12,7 @@ P_BOOT=1; P_RAIZ=2; MNT_BOOT=/boot; BASE_KERNEL=linux-rpi; REPOS="$D/router/repo
 mountpoint -q $LFS/proc && { echo "el chroot sigue montado"; exit 1; }
 # --- 1. qué paquetes se quedan y qué archivos sobran
 QUEDAN=" buzzos-base bpm bsh bsvc bpower btime bedit sysfetch ca-certificates curl dhcpcd htop iw libmnl libnftnl libnl nano nftables openssh openssl sudo unbound wireless-regdb $PLACA_PAQUETES "
-NUEVOS="dnsmasq hostapd ppp openvpn wireguard-tools bird2 bgpq4 pathvector brouter"
+NUEVOS="linux-firmware-red dnsmasq hostapd ppp openvpn wireguard-tools bird2 bgpq4 pathvector brouter"
 L=$LFS/var/lib/bpm/local; F=$W/fuera; : > $F.t; : > $F.q
 for d in $L/*/; do n=$(basename $d); case "$QUEDAN" in *" $n "*) grep -v '/$' $d/files >> $F.q;; *) grep -v '/$' $d/files >> $F.t; echo "var/lib/bpm/local/$n" >> $F.t;; esac; done
 sort -u $F.q -o $F.q; sort -u $F.t | comm -23 - $F.q | sed 's#^#/#; s/[][*?\\]/\\&/g' > $F

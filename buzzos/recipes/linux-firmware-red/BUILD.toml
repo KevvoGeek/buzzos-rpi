@@ -1,0 +1,22 @@
+name = "linux-firmware-red"
+version = "20261124"
+release = 1
+description = "Firmware de tarjetas de red por cable Realtek (RTL8125, RTL8168…), como las del HAT Radxa Dual 2.5G"
+license = "LicenseRef-LICENSE.r8169 (redistribuible)"
+depends = ["buzzos-base"]
+source = [
+  "https://cdn.kernel.org/pub/linux/kernel/firmware/linux-firmware-20261124.tar.xz"
+]
+sha256 = [
+  "2cabe10253005f55bf4bbc0ebb25c0964d66f7c4121ffa47853ff1e70ea1aa54"
+]
+strip = false
+build = '''
+cd linux-firmware-20261124
+install -d $PKG/usr/lib/firmware/rtl_nic
+cp -a rtl_nic/. $PKG/usr/lib/firmware/rtl_nic/
+ls $PKG/usr/lib/firmware/rtl_nic/rtl8125b-2.fw
+install -Dm644 WHENCE $PKG/usr/share/licenses/linux-firmware-red/WHENCE
+install -Dm644 LICENSES/LICENSE.r8169 $PKG/usr/share/licenses/linux-firmware-red/LICENSE.r8169
+grep -n 'rtl_nic' WHENCE | head -1
+'''

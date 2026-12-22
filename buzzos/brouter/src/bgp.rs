@@ -1,16 +1,124 @@
 //! BGP: de la configuración a Pathvector, que escribe y comprueba la de BIRD. Los cambios se cargan sin cortar las sesiones
-use crate::{apply::{RUN, VAR}, conf::*};
+use crate::{apply::{has, log, sh, RUN, VAR}, conf::*};
 use serde::Serialize;
-use std::{fmt::Write, path::Path, process::Command};
+use std::{fmt::Write, net::IpAddr, path::Path, process::{Command, Stdio}};
 
 pub const SOCK: &str = "/run/bird/bird.ctl";
+/// Tabla del kernel de las rutas BGP cuando hay túneles o la casa usa mis prefijos: solo la usa lo que sale desde mis prefijos,
+/// así el router y el NAT de siempre siguen por la operadora (y el túnel nunca se manda a sí mismo por dentro)
+pub const TABLE: &str = "179";
+pub fn link(n: &str) -> String { format!("bgp-{n}") }
+fn tunnels(c: &Conf) -> Vec<&Vecino> { c.bgp.vecinos.iter().filter(|v| c.bgp.activo && v.activo && v.tunel != TunBgp::Ninguno).collect() }
+/// ¿Van las rutas a su tabla?
+pub fn aparte(c: &Conf) -> bool { c.bgp.activo && (c.bgp.casa || c.bgp.vecinos.iter().any(|v| v.activo && v.tunel != TunBgp::Ninguno)) }
+/// «10.0.0.2/30» o «10.0.0.2» (con la máscara de fábrica)
+fn with_len(a: &str, def4: u8, def6: u8) -> Option<(IpAddr, u8)> {
+    let (ip, l) = a.split_once('/').map_or((a, None), |(x, y)| (x, Some(y)));
+    let ip: IpAddr = ip.parse().ok()?; let max = if ip.is_ipv4() { 32 } else { 128 };
+    let l = match l { Some(l) => l.parse().ok().filter(|n| *n <= max && *n > 0)?, None => if ip.is_ipv4() { def4 } else { def6 } }; Some((ip, l))
+}
+fn same_net(a: IpAddr, b: IpAddr, l: u8) -> bool { match (a, b) { (IpAddr::V4(x), IpAddr::V4(y)) => (u32::from(x) ^ u32::from(y)).checked_shr(32 - l as u32).unwrap_or(0) == 0, (IpAddr::V6(x), IpAddr::V6(y)) => (u128::from(x) ^ u128::from(y)).checked_shr(128 - l as u32).unwrap_or(0) == 0, _ => false } }
+pub fn check_tunel(v: &Vecino) -> Result<(), String> {
+    let no = |b: bool, m: String| if b { Ok(()) } else { Err(m) }; let q = &v.nombre; if v.tunel == TunBgp::Ninguno { return Ok(()); }
+    no(q.len() <= 11, format!("Con túnel, el nombre «{q}» lleva como mucho 11 letras (el túnel se llama bgp-{q})"))?;
+    no(!v.ip.is_empty() || !v.ip6.is_empty(), format!("Falta la IP de «{q}» dentro del túnel"))?;
+    for (su, mia, v6, k) in [(&v.ip, &v.mia, false, "IPv4"), (&v.ip6, &v.mia6, true, "IPv6")] {
+        if su.is_empty() { continue; }
+        let s: IpAddr = su.parse().map_err(|_| format!("Su {k} en el túnel con «{q}» no es válida"))?; no(s.is_ipv6() == v6, format!("Su {k} en el túnel con «{q}» es de la otra familia"))?;
+        let (m, l) = with_len(mia, 30, 64).filter(|(m, _)| m.is_ipv6() == v6).ok_or(format!("Falta tu {k} en el túnel con «{q}», como {}", if v6 { "fd00::2/64" } else { "10.0.0.2/30" }))?;
+        no(m != s && same_net(m, s, l), format!("Tu {k} y la suya en el túnel con «{q}» tienen que ser distintas y de la misma red"))?;
+    }
+    match v.tunel {
+        TunBgp::Gre => { let r: IpAddr = v.remoto.parse().map_err(|_| format!("Falta la IP pública de «{q}» (la de su lado del GRE)"))?;
+            no(v.local.is_empty() || v.local.parse::<IpAddr>().is_ok_and(|l| l.is_ipv6() == r.is_ipv6()), format!("Tu IP pública para «{q}» no es válida"))?; }
+        TunBgp::Wireguard => { no(crate::dn42::endpoint(&v.remoto), format!("El servidor de «{q}» va con su puerto: ejemplo.net:51820"))?; no(crate::dn42::wgkey(&v.publica), format!("La clave pública de «{q}» no es de WireGuard"))?; }
+        TunBgp::Ninguno => {}
+    }
+    no(v.mtu == 0 || (1280..=1500).contains(&v.mtu), format!("El MTU de «{q}» va de 1280 a 1500"))
+}
+/// Mis prefijos para la casa: (IPv4, IPv6) que se usan en casa
+pub fn casa(c: &Conf) -> (Option<(std::net::Ipv4Addr, u8)>, Option<String>) {
+    if !c.bgp.activo || !c.bgp.casa { return (None, None); }
+    let v4 = c.bgp.prefijos.iter().find_map(|p| match cidr(p) { Some((IpAddr::V4(n), l)) if (24..=29).contains(&l) => Some((n, l)), _ => None });
+    let v6 = c.bgp.prefijos.iter().find_map(|p| match cidr(p) { Some((IpAddr::V6(n), l)) if l <= 64 => Some(format!("{}/64", std::net::Ipv6Addr::from(u128::from(n) | 1))), _ => None });
+    (v4, v6)
+}
+/// La casa con mi IPv4: el router, la primera; el reparto, el resto. Al quitarlo, vuelve la red de fábrica
+pub fn tidy(c: &mut Conf) {
+    for v in &mut c.bgp.vecinos { for s in [&mut v.ip, &mut v.ip6, &mut v.mia, &mut v.mia6, &mut v.remoto, &mut v.local, &mut v.publica] { *s = s.trim().into(); } }
+    match casa(c).0 {
+        Some((n, l)) => { let o = n.octets(); let ip = std::net::Ipv4Addr::new(o[0], o[1], o[2], o[3] + 1); if c.lan.ip != ip.to_string() || c.lan.mascara != l {
+            let e = (o[3] as u16 + (1u16 << (32 - l)) - 1) as u8; c.lan.ip = ip.to_string(); c.lan.mascara = l; (c.lan.desde, c.lan.hasta) = (o[3] + 2, e - 1); } }
+        None => if c.bgp.prefijos.iter().any(|p| *p == c.lan_net()) && !(c.dn42.activo && c.dn42.red_casa) { let f = Lan::default(); (c.lan.ip, c.lan.mascara, c.lan.desde, c.lan.hasta) = (f.ip, f.mascara, f.desde, f.hasta); }
+    }
+}
+/// Túneles, direcciones, reglas y la IPv6 de casa. Se puede repetir: solo toca lo que cambia
+pub fn links(c: &Conf, tidy: bool) -> Result<(), String> {
+    let live = tunnels(c);
+    if tidy {
+        for e in std::fs::read_dir("/sys/class/net").into_iter().flatten().flatten() { let n = e.file_name().to_string_lossy().into_owned(); if n.starts_with("bgp-") && !live.iter().any(|v| link(&v.nombre) == n) { let _ = sh(&["ip", "link", "del", &n]); } }
+        for f in ["-4", "-6"] { for p in ["4298", "4300"] { while sh(&["ip", f, "rule", "del", "pref", p]).is_ok() {} } let _ = sh(&["ip", f, "route", "flush", "table", TABLE]); }
+        if aparte(c) { for f in ["-4", "-6"] {
+            sh(&["ip", f, "rule", "add", "pref", "4298", "lookup", "main", "suppress_prefixlength", "0"])?;
+            for p in c.bgp.prefijos.iter().filter(|p| p.contains(':') == (f == "-6")) { sh(&["ip", f, "rule", "add", "pref", "4300", "from", p, "lookup", TABLE])?; }
+            // sin ruta por BGP, lo de mis prefijos no sale por la operadora (la descartaría): se queda sin salida
+            sh(&["ip", f, "route", "replace", "unreachable", "default", "table", TABLE, "metric", "4000000000"])?;
+        } }
+    }
+    let casa6 = format!("{RUN}/bgp-casa6"); let want6 = casa(c).1.unwrap_or_default();
+    if tidy { if let Ok(old) = std::fs::read_to_string(&casa6) { if old.trim() != want6 { let _ = sh(&["ip", "-6", "addr", "del", old.trim(), "dev", "br0"]); let _ = std::fs::remove_file(&casa6); } }
+        if !want6.is_empty() { sh(&["ip", "-6", "addr", "replace", &want6, "dev", "br0", "nodad"])?; crate::write(Path::new(&casa6), &want6, 0o644)?; } }
+    for v in live {
+        let n = link(&v.nombre); let v6 = v.remoto.contains(':');
+        let mut new = !has(&n);
+        match v.tunel {
+            TunBgp::Gre => {
+                let mut a = vec!["ip", "link", "add", n.as_str(), "type", if v6 { "ip6gre" } else { "gre" }, "remote", v.remoto.as_str()]; if !v.local.is_empty() { a.extend(["local", v.local.as_str()]); } a.extend(["ttl", "255"]);
+                let f = format!("{RUN}/{n}.tunel"); let want = format!("{a:?}");
+                if new || std::fs::read_to_string(&f).ok().as_deref() != Some(&want) { if !new { sh(&["ip", "link", "del", &n])?; } sh(&a)?; crate::write(Path::new(&f), &want, 0o600)?; new = true; }
+            }
+            TunBgp::Wireguard => {
+                if new { sh(&["ip", "link", "add", &n, "type", "wireguard"])?; }
+                let t = format!("[Interface]\nPrivateKey = {}\n[Peer]\nPublicKey = {}\nAllowedIPs = 0.0.0.0/0, ::/0\nEndpoint = {}\nPersistentKeepalive = 25\n", crate::dn42::key()?, v.publica, v.remoto);
+                let f = format!("{RUN}/{n}.conf");
+                if new || std::fs::read_to_string(&f).ok().as_deref() != Some(&t) {
+                    // sin internet todavía no se puede traducir el nombre del servidor: se reintenta en el repaso
+                    let tmp = format!("{f}.nuevo"); crate::write(Path::new(&tmp), &t, 0o600)?; let r = Command::new("timeout").args(["4", "wg", "setconf", &n, &tmp]).stdin(Stdio::null()).output().map_err(|e| e.to_string())?;
+                    if r.status.success() { let _ = std::fs::rename(&tmp, &f); } else if tidy { log(format!("túnel {n}: {}", String::from_utf8_lossy(&r.stderr).trim())); }
+                }
+            }
+            TunBgp::Ninguno => {}
+        }
+        if new || tidy {
+            let mtu = if v.mtu > 0 { v.mtu } else { match (v.tunel, v6) { (TunBgp::Wireguard, _) => 1420, (_, true) => 1448, _ => 1476 } };
+            sh(&["ip", "link", "set", &n, "mtu", &mtu.to_string()])?; let _ = sh(&["ip", "addr", "flush", "dev", &n, "scope", "global"]);
+            if let Some((a, l)) = with_len(&v.mia, 30, 64).filter(|_| !v.ip.is_empty()) { sh(&["ip", "addr", "add", &format!("{a}/{l}"), "dev", &n])?; }
+            if let Some((a, l)) = with_len(&v.mia6, 30, 64).filter(|_| !v.ip6.is_empty()) { sh(&["ip", "-6", "addr", "add", &format!("{a}/{l}"), "dev", &n, "nodad"])?; }
+            sh(&["ip", "link", "set", &n, "up"])?;
+        }
+    }
+    Ok(())
+}
+/// Cortafuegos: (entrada, reenvío). Por el túnel solo sale lo que va desde mis prefijos; lo que entra, solo lo que se pidió desde casa
+pub fn nft(c: &Conf) -> [String; 2] {
+    let (mut e, mut f) = (String::new(), String::new());
+    let (p4, p6): (Vec<&String>, Vec<&String>) = c.bgp.prefijos.iter().partition(|p| !p.contains(':'));
+    for v in tunnels(c) {
+        let n = link(&v.nombre); let fam = if v.remoto.contains(':') { "ip6" } else { "ip" };
+        if v.tunel == TunBgp::Gre { let _ = writeln!(e, "    {fam} saddr {} meta l4proto gre accept", v.remoto); }
+        let _ = write!(e, "    iifname \"{n}\" icmp type echo-request limit rate 10/second accept\n    iifname \"{n}\" icmpv6 type echo-request limit rate 10/second accept\n");
+        if !p4.is_empty() { let _ = writeln!(f, "    iifname \"br0\" oifname \"{n}\" ip saddr {{ {} }} accept", p4.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")); }
+        if !p6.is_empty() { let _ = writeln!(f, "    iifname \"br0\" oifname \"{n}\" ip6 saddr {{ {} }} accept", p6.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", ")); }
+    }
+    [e, f]
+}
 fn q(s: &str) -> String { serde_json::to_string(s).unwrap() }
 
 /// Configuración de Pathvector. Las opciones peligrosas de fábrica (ruta por defecto «inalcanzable») van siempre apagadas
 pub fn yml(c: &Conf) -> String {
     let b = &c.bgp;
     let extra = if c.dn42.activo { format!("global-config: |\n  include \"{RUN}/dn42.conf\";\n") } else { String::new() };
-    let mut s = format!("# escrito por brouter: los cambios se hacen en la web\nasn: {}\nrouter-id: {}\nbird-directory: {RUN}/bird/\nbird-binary: bird\nbird-socket: {SOCK}\ncache-directory: {VAR}/pathvector/\ndefault-route: false\naccept-default: {}\nkernel:\n  export: {}\n{extra}", b.asn, b.id, b.defecto, b.sistema);
+    let mut s = format!("# escrito por brouter: los cambios se hacen en la web\nasn: {}\nrouter-id: {}\nbird-directory: {RUN}/bird/\nbird-binary: bird\nbird-socket: {SOCK}\ncache-directory: {VAR}/pathvector/\ndefault-route: false\naccept-default: {}\nkernel:\n  export: {}\n{}{extra}", b.asn, b.id, b.defecto, b.sistema, if aparte(c) { format!("  table: {TABLE}\n") } else { String::new() });
     if !b.rpki { s += "rpki-enable: false\n"; }
     if !b.prefijos.is_empty() { s += "prefixes:\n"; for p in &b.prefijos { let _ = writeln!(s, "  - {}", q(p)); } }
     // lo aprendido se marca con quién lo dio: así solo se reenvía a quien toca y nunca se hace de paso entre dos operadoras
@@ -30,7 +138,7 @@ pub fn yml(c: &Conf) -> String {
     let v: Vec<_> = b.vecinos.iter().filter(|v| v.activo).collect();
     if !v.is_empty() { s += "peers:\n"; }
     for v in v {
-        let _ = write!(s, "  {}:\n    asn: {}\n    template: {}\n    neighbors: [{}]\n", q(&v.nombre), v.asn, match v.tipo { Tipo::Upstream => "upstream", Tipo::Peer => "peer", Tipo::Downstream => "downstream", Tipo::Routeserver => "routeserver", Tipo::Rsclient => "rsclient", Tipo::Ibgp => "ibgp" }, q(&v.ip));
+        let _ = write!(s, "  {}:\n    asn: {}\n    template: {}\n    neighbors: [{}]\n", q(&v.nombre), v.asn, match v.tipo { Tipo::Upstream => "upstream", Tipo::Peer => "peer", Tipo::Downstream => "downstream", Tipo::Routeserver => "routeserver", Tipo::Rsclient => "rsclient", Tipo::Ibgp => "ibgp" }, [&v.ip, &v.ip6].iter().filter(|x| !x.is_empty()).map(|x| q(x)).collect::<Vec<_>>().join(", "));
         // redes privadas (DN42, laboratorio): sin los filtros que descartan números y direcciones que no son de internet
         if v.privado { s += "    filter-bogon-asns: false\n    filter-bogon-routes: false\n    filter-prefix-length: false\n    filter-rpki: false\n    filter-irr: false\n    remove-private-asns: false\n"; }
         if v.multihop { s += "    multihop: true\n"; }
@@ -91,6 +199,8 @@ mod tests {
         for (i, t) in [Tipo42::Completo, Tipo42::Upstream, Tipo42::Peer, Tipo42::Downstream, Tipo42::Routeserver].into_iter().enumerate() { for (j, ip) in ["fe80::2", "fd99::2", "172.20.9.1"].iter().enumerate() { let mut v = base.clone(); v.nombre = format!("v{i}{j}"); v.puerto += (i * 3 + j) as u16; v.tipo = t; v.ip = ip.to_string(); if v.ip.starts_with('f') { v.ip += &format!("{i}"); } else { v.ip = format!("172.20.9.{}", i + 1); } c.dn42.vecinos.push(v); } }
         c.bgp = Bgp { activo: true, asn: 3333, id: "203.0.113.9".into(), prefijos: vec!["45.99.0.0/24".into(), "2a0c::/32".into()], ..Default::default() };
         for (i, t) in [Tipo::Upstream, Tipo::Peer, Tipo::Downstream, Tipo::Routeserver, Tipo::Rsclient, Tipo::Ibgp].into_iter().enumerate() { let reg = matches!(t, Tipo::Downstream | Tipo::Rsclient); c.bgp.vecinos.push(Vecino { activo: true, nombre: format!("n{i}"), asn: if t == Tipo::Ibgp { 3333 } else { 3340 + i as u32 }, ip: format!("203.0.113.{}", i + 10), tipo: t, privado: reg, ..Default::default() }); }
+        c.bgp.vecinos.push(Vecino { activo: true, nombre: "gre".into(), asn: 209735, tunel: TunBgp::Gre, remoto: "62.164.141.10".into(), ip: "10.183.186.1".into(), mia: "10.183.186.2/30".into(), ip6: "fd:29dd::1".into(), mia6: "fd:29dd::2".into(), ..Default::default() });
+        assert!(yml(&c).contains("table: 179"));
         check(&c).unwrap(); for v in ["4", "6"] { std::fs::write(d.join(format!("roa{v}.conf")), "").unwrap(); }
         std::fs::write(d.join("dn42.conf"), crate::dn42::bird(&c).replace(&format!("{VAR}/dn42/"), &format!("{p}/"))).unwrap();
         std::fs::write(d.join("a.yml"), yml(&c).replace("bird-binary: bird", &format!("bird-binary: {bird}")).replace(&format!("{VAR}/pathvector/"), &format!("{p}/")).replace(RUN, &p.to_string())).unwrap();

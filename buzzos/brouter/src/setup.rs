@@ -17,7 +17,43 @@ fn board(compatible: &str, c: &mut Conf) {
     if compatible.split('\0').any(|x| x == "bananapi,bpi-r64") {
         // MT7622: un puerto WAN y cuatro LAN de verdad; su Wi-Fi integrado es de 2,4 GHz
         c.wan.puerto = "wan".into(); c.lan.modo = LanMode::Puertos; c.lan.puertos = (0..4).map(|i| format!("lan{i}")).collect(); (c.wifi.banda, c.wifi.canal) = (2, 6);
+    } else if pi5(compatible) {
+        // con un HAT de red (Radxa Dual 2.5G…): el puerto de la Pi (eth0) trae internet y los del HAT son la casa, con el Wi-Fi
+        let w = wired(); if w.first().map(String::as_str) == Some("eth0") { pc(&w, true, c); }
     }
+}
+fn pi5(compatible: &str) -> bool { compatible.split('\0').any(|x| x == "raspberrypi,5-model-b" || x == "raspberrypi,5-compute-module" || x == "raspberrypi,500") }
+/// La Pi 5 trae apagado el PCIe externo, el de los HAT de red y NVMe. Se enciende una vez en /boot/config.txt (vale desde el siguiente
+/// arranque) y, si aparecen puertos que la casa no usa, se avisa una vez para pasar al modo «Puertos»
+pub fn hat(c: &Conf, dir: &Path) {
+    if !std::fs::read_to_string("/proc/device-tree/compatible").is_ok_and(|t| pi5(&t)) || !Path::new("/etc/buzzos-router").exists() { return; }
+    if let Ok(t) = std::fs::read_to_string(CONFIG) { if let Some(n) = pcie(&t) {
+        let tmp = format!("{CONFIG}.brouter"); if std::fs::write(&tmp, n).and_then(|_| std::fs::rename(&tmp, CONFIG)).is_ok() { crate::vigila::add("red", "PCIe encendido para un HAT de red o NVMe: se usará desde el próximo reinicio"); }
+    } }
+    let w = wired(); let libres: Vec<&String> = w.iter().filter(|p| **p != c.wan.puerto && !c.lan.puertos.contains(p)).collect();
+    let f = dir.join("puertos-vistos"); let ya = std::fs::read_to_string(&f).unwrap_or_default(); let k = libres.iter().map(|x| x.as_str()).collect::<Vec<_>>().join(" ");
+    if c.listo && !libres.is_empty() && ya.trim() != k {
+        crate::vigila::add("red", format!("Puertos de red nuevos: {k}. Para usarlos con la casa: Red local → Los equipos se conectan por → Wi-Fi y puertos propios"));
+        let _ = std::fs::write(&f, &k);
+    }
+}
+const CONFIG: &str = "/boot/config.txt";
+/// PCIe Gen3 en la Pi 5 (más ancho para el HAT; la Raspberry Pi no lo garantiza): se pone o se quita la línea. Vale desde el siguiente arranque
+pub fn gen3(on: bool) {
+    if !std::fs::read_to_string("/proc/device-tree/compatible").is_ok_and(|t| pi5(&t)) { return; }
+    let Ok(t) = std::fs::read_to_string(CONFIG) else { return }; let Some(n) = gen3_text(&t, on) else { return };
+    let tmp = format!("{CONFIG}.brouter");
+    if std::fs::write(&tmp, n).and_then(|_| std::fs::rename(&tmp, CONFIG)).is_ok() { crate::vigila::add("red", if on { "PCIe Gen3 puesto: se usará desde el próximo reinicio" } else { "PCIe Gen3 quitado: vuelve a Gen2 desde el próximo reinicio" }); }
+}
+fn gen3_text(t: &str, on: bool) -> Option<String> {
+    let has = t.lines().any(|l| l.trim().starts_with("dtparam=pciex1_gen=3"));
+    if has == on { return None; }
+    if on { return Some(format!("{}{}# PCIe Gen3 (Red local → Rendimiento): lo pone brouter\n[all]\ndtparam=pciex1_gen=3\n", t, if t.is_empty() || t.ends_with('\n') { "" } else { "\n" })); }
+    Some(t.lines().filter(|l| { let l = l.trim(); !l.starts_with("dtparam=pciex1_gen=3") && !l.starts_with("# PCIe Gen3 (Red local") }).map(|l| format!("{l}\n")).collect())
+}
+fn pcie(t: &str) -> Option<String> {
+    if t.lines().any(|l| { let l = l.trim(); l.starts_with("dtparam=pciex1") || l.starts_with("dtparam=nvme") }) { return None; }
+    Some(format!("{}{}# PCIe externo (HAT de red o NVMe): lo enciende brouter\n[all]\ndtparam=pciex1\n", t, if t.is_empty() || t.ends_with('\n') { "" } else { "\n" }))
 }
 /// Un PC (sin device-tree) con varios puertos de red: el primero trae internet y los demás son la casa. Sin tarjeta Wi-Fi, se entra por cable
 fn pc(wired: &[String], wifi: bool, c: &mut Conf) {
@@ -87,6 +123,14 @@ pub fn screen(c: &Conf, wan: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pcie_una_vez() {
+        let n = pcie("arm_64bit=1\n").unwrap(); assert!(n.ends_with("dtparam=pciex1\n") && n.starts_with("arm_64bit=1\n"));
+        assert!(pcie(&n).is_none()); assert!(pcie("dtparam=nvme").is_none()); assert!(pcie("a").unwrap().starts_with("a\n#"));
+        let g = gen3_text("a\ndtparam=pciex1\n", true).unwrap(); assert!(g.contains("dtparam=pciex1_gen=3") && gen3_text(&g, true).is_none());
+        assert_eq!(gen3_text(&g, false).unwrap(), "a\ndtparam=pciex1\n[all]\n"); assert!(gen3_text("a\n", false).is_none());
+        assert!(pi5("raspberrypi,5-model-b\0brcm,bcm2712\0") && !pi5("bananapi,bpi-r64\0"));
+    }
     #[test]
     fn pc_con_cuatro_puertos() {
         let mut c = Conf::default(); pc(&["eth0".into(), "eth1".into(), "eth2".into(), "eth3".into()], false, &mut c); check(&c).unwrap();

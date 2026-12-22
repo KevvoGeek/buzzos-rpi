@@ -26,7 +26,7 @@ impl Ctx {
     fn save(&self, c: &Conf) -> Result<(), String> { crate::write(&self.dir.join("router.toml"), &toml::to_string(c).map_err(|e| e.to_string())?, 0o600) }
     /// Aplica `n`. Al disco no llega hasta que se confirma: un corte de luz a mitad también vuelve a lo de antes
     fn change(&self, mut n: Conf) -> Result<(), String> {
-        crate::dn42::tidy(&mut n); conf::check(&n)?;
+        let old = self.conf.lock().unwrap().lan.clone(); crate::dn42::tidy(&mut n); crate::bgp::tidy(&mut n); conf::renumber(&old, &mut n); conf::check(&n)?;
         let mut back = self.back.lock().unwrap(); let mut cur = self.conf.lock().unwrap();
         if let Err(e) = (self.apply)(&n) { let _ = (self.apply)(&cur); return Err(e); }
         // al cambiar el Wi-Fi o la red hay que volver a conectarse antes de poder confirmar: más tiempo

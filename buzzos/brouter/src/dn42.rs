@@ -27,7 +27,7 @@ pub fn tidy(c: &mut Conf) {
     if d.activo && d.red_casa { if let Some((IpAddr::V4(n), l)) = cidr(&d.prefijo4) { if ip4(&d.ip).is_some() && (24..=29).contains(&l) && (c.lan.ip != d.ip || c.lan.mascara != l) {
         let (b, r) = (n.octets()[3], ip4(&d.ip).map_or(0, |i| i.octets()[3])); let e = (b as u16 + (1u16 << (32 - l)) - 1) as u8;
         c.lan.ip = d.ip.clone(); c.lan.mascara = l; (c.lan.desde, c.lan.hasta) = if r <= b + 1 { (r + 1, e - 1) } else { (b + 1, r - 1) };
-        let pre = format!("{}.", d.ip.rsplitn(2, '.').nth(1).unwrap_or("")); for q in &mut c.equipos { if q.ip.rsplitn(2, '.').nth(1).map(|x| format!("{x}.")) != Some(pre.clone()) || ip4(&q.ip).is_some_and(|i| !(b + 1..e).contains(&i.octets()[3]) || q.ip == d.ip) { q.ip.clear(); } }
+       
     } } }
     // al dejar de usarla, la casa vuelve a la red de fábrica
     else if c.lan_net() == c.dn42.prefijo4 { let f = Lan::default(); (c.lan.ip, c.lan.mascara, c.lan.desde, c.lan.hasta) = (f.ip, f.mascara, f.desde, f.hasta); }
@@ -55,8 +55,8 @@ pub fn check(c: &Conf) -> Result<(), String> {
     }
     Ok(())
 }
-fn wgkey(s: &str) -> bool { s.len() == 44 && s.ends_with('=') && s[..43].bytes().all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/') }
-fn endpoint(s: &str) -> bool {
+pub fn wgkey(s: &str) -> bool { s.len() == 44 && s.ends_with('=') && s[..43].bytes().all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/') }
+pub fn endpoint(s: &str) -> bool {
     let Some((h, p)) = s.rsplit_once(':') else { return false }; if !p.parse::<u16>().is_ok_and(|p| p > 0) { return false; }
     match h.strip_prefix('[').and_then(|h| h.strip_suffix(']')) { Some(h) => h.parse::<std::net::Ipv6Addr>().is_ok(), None => h.len() <= 253 && h.split('.').all(host) }
 }
@@ -89,7 +89,7 @@ pub fn bird(c: &Conf) -> String {
 }
 
 /// WireGuard: clave del router, creada la primera vez
-fn key() -> Result<String, String> {
+pub fn key() -> Result<String, String> {
     let f = format!("{}/clave", dir()); if let Ok(k) = std::fs::read_to_string(&f) { if wgkey(k.trim()) { return Ok(k.trim().into()); } }
     let k = sh(&["wg", "genkey"])?; crate::write(Path::new(&f), &k, 0o600)?; Ok(k.trim().into())
 }
@@ -186,8 +186,8 @@ pub mod tests {
         let mut t = sample(); t.dn42.prefijo4 = " 172.23.38.1/26 ".into(); t.dn42.ip.clear(); t.dn42.prefijo6 = "fd12:3456:789a::1/48".into(); tidy(&mut t); assert_eq!((t.dn42.prefijo4.as_str(), t.dn42.ip.as_str(), t.dn42.prefijo6.as_str()), ("172.23.38.0/26", "172.23.38.1", "fd12:3456:789a::/48")); check(&t).unwrap();
         let b = bird(&t); assert!(b.contains("ipv4 { table dn42v4; extended next hop on;") && b.contains("ipv6 { table dn42v6;") && b.matches("protocol bgp dn42_uno").count() == 1, "una sola sesión MP-BGP por IPv6");
         // la casa en la red de DN42
-        let mut h = sample(); h.dn42.red_casa = true; h.equipos.push(Equipo { mac: "aa:bb:cc:dd:ee:01".into(), ip: "192.168.77.20".into(), ..Default::default() }); tidy(&mut h); check(&h).unwrap();
-        assert_eq!((h.lan.ip.as_str(), h.lan_net().as_str(), h.lan.desde, h.lan.hasta, h.equipos[0].ip.as_str()), ("172.20.1.1", "172.20.1.0/27", 2, 30, ""));
+        let mut h = sample(); h.dn42.red_casa = true; h.equipos.push(Equipo { mac: "aa:bb:cc:dd:ee:01".into(), ip: "192.168.77.20".into(), ..Default::default() }); let old = h.lan.clone(); tidy(&mut h); renumber(&old, &mut h); check(&h).unwrap();
+        assert_eq!((h.lan.ip.as_str(), h.lan_net().as_str(), h.lan.desde, h.lan.hasta, h.equipos[0].ip.as_str()), ("172.20.1.1", "172.20.1.0/27", 2, 30, "172.20.1.20"));
         let [_, _, f, n] = nft(&h); assert!(f.contains("iifname { \"br0\", \"wgcasa\" } oifname \"d42-*\" accept") && !n.contains("iifname \"br0\" oifname \"d42-*\" ip saddr"), "sin NAT para la casa: {n}");
         h.dn42.red_casa = false; tidy(&mut h); check(&h).unwrap(); assert_eq!(h.lan_net(), "192.168.77.0/24");
         bad(&|d| d.ip = "172.20.1.40".into()); bad(&|d| d.prefijo4 = "192.168.1.0/27".into()); bad(&|d| d.prefijo6 = "2001:db8::/48".into()); bad(&|d| d.vecinos[0].punto = "x y:1".into()); bad(&|d| d.vecinos[0].punto = "sin-puerto".into()); bad(&|d| d.vecinos[0].punto.clear());
@@ -195,4 +195,20 @@ pub mod tests {
     }
     #[test]
     fn lista_roa() { assert_eq!(clean("# x\nroute 172.20.0.0/24 max 28 as 4242420001;\nroute 172.20.0.0/24 max 28 as 1; }\nprotocol pipe {}\nroute fd00::/48 max 64 as 5;\nroute 172.20.0.0/24 max 99 as 1;\n", false), "route 172.20.0.0/24 max 28 as 4242420001;\n"); }
+}
+#[cfg(test)]
+mod prueba_casa {
+    use super::*;
+    /// Encender y apagar «la casa es mi red de DN42» con equipos de IP fija y puertos abiertos
+    #[test]
+    fn ida_y_vuelta() {
+        let mut c = tests::sample(); c.dn42.prefijo4 = "172.23.38.0/26".into(); c.dn42.ip = "172.23.38.1".into();
+        c.equipos = vec![Equipo { mac: "02:00:00:00:00:29".into(), ip: "192.168.77.29".into(), ..Default::default() }, Equipo { mac: "02:00:00:00:00:99".into(), ip: "192.168.77.200".into(), ..Default::default() }];
+        c.abrir = vec![Abrir { activo: true, nombre: "web".into(), proto: Proto::Tcp, puertos: "443".into(), destino: "192.168.77.29".into(), puerto: 0 }]; check(&c).unwrap();
+        let go = |c: &Conf, f: &dyn Fn(&mut Conf)| { let old = c.lan.clone(); let mut n = c.clone(); f(&mut n); tidy(&mut n); crate::bgp::tidy(&mut n); renumber(&old, &mut n); check(&n).map(|_| n) };
+        let d = go(&c, &|n| n.dn42.red_casa = true).unwrap(); assert_eq!((d.lan.ip.as_str(), d.equipos[0].ip.as_str(), d.equipos[1].ip.as_str(), d.abrir[0].destino.as_str()), ("172.23.38.1", "172.23.38.29", "", "172.23.38.29"));
+        let e = go(&d, &|n| n.dn42.red_casa = false).unwrap(); assert_eq!((e.lan.ip.as_str(), e.equipos[0].ip.as_str(), e.abrir[0].destino.as_str()), ("192.168.77.1", "192.168.77.29", "192.168.77.29"));
+        let f = go(&d, &|n| n.dn42.activo = false).unwrap(); assert_eq!(f.equipos[0].ip, "192.168.77.29");
+        let g = go(&c, &|n| { n.lan.ip = "10.0.0.1".into(); }).unwrap(); assert_eq!(g.equipos[1].ip, "10.0.0.200");
+    }
 }

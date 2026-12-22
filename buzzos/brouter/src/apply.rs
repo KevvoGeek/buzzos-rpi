@@ -164,11 +164,13 @@ pub fn apply(s: &Super, c: &Conf) -> Result<(), String> {
     links(c)?;
     // primero se comprueba BGP: si está mal, el cambio no entra
     crate::dn42::links(c, true)?;
+    crate::bgp::links(c, true)?;
     crate::vpn::links(c)?;
     if c.bgp.activo || c.dn42.activo { crate::bgp::apply(c, s.running().iter().any(|r| r.0 == "bird" && r.1))?; }
     crate::anuncios::prepare(c)?;
     s.set(want)?;
     sysctl("net/ipv4/ip_forward", "1");
+    crate::rendimiento::tune(c);
     // lo ya abierto obedece también a las reglas nuevas en el siguiente paquete: las de cortar van antes que «established»
     Ok(())
 }

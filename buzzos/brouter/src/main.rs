@@ -20,6 +20,7 @@ mod disco;
 mod vigila;
 mod vpn;
 mod parental;
+mod rendimiento;
 mod web;
 use std::{path::{Path, PathBuf}, sync::{Arc, Mutex}};
 
@@ -54,9 +55,9 @@ fn main() {
             let s3 = sup.clone(); let ap: Box<dyn Fn(&conf::Conf) -> Result<(), String> + Send + Sync> = if demo { Box::new(|_| Ok(())) } else { Box::new(move |c| apply::apply(&s3, c)) };
             let ctx = Arc::new(web::Ctx { auth: auth::Auth::new(dir.join("clave")), dir, conf: Mutex::new(c), back: Mutex::new(None), demo, tls, apply: ap });
             if !demo { let x = ctx.clone(); std::thread::spawn(move || actualiza::watch(|| (x.conf.lock().unwrap().actualizar.clone(), x.back.lock().unwrap().is_some()))); }
-            if !demo { let (x, s4) = (ctx.clone(), sup.clone()); std::thread::spawn(move || loop { std::thread::sleep(std::time::Duration::from_secs(10)); let c = x.conf.lock().unwrap(); apply::routes(&c, false); apply::refresh(&s4, &c); if c.dn42.activo { let _ = dn42::links(&c, false); } }); }
+            if !demo { let (x, s4) = (ctx.clone(), sup.clone()); std::thread::spawn(move || loop { std::thread::sleep(std::time::Duration::from_secs(10)); let c = x.conf.lock().unwrap(); apply::routes(&c, false); apply::refresh(&s4, &c); rendimiento::tune(&c); if c.dn42.activo { let _ = dn42::links(&c, false); } if c.bgp.activo { let _ = bgp::links(&c, false); } }); }
             if !demo { let x = ctx.clone(); std::thread::spawn(move || ddns::watch(|| { let c = x.conf.lock().unwrap().clone(); if !c.ddns.activo { return (c.ddns, String::new()); } let w = stat::estado(&c, false).wan.ip; (c.ddns, w) })); }
-            if !demo { vigila::start(); let x = ctx.clone(); std::thread::spawn(move || vigila::wifi_watch(|| x.conf.lock().unwrap().clone())); let x = ctx.clone(); std::thread::spawn(move || vigila::watch(|| x.conf.lock().unwrap().clone())); }
+            if !demo { vigila::start(); setup::hat(&ctx.conf.lock().unwrap(), &ctx.dir); let x = ctx.clone(); std::thread::spawn(move || vigila::wifi_watch(|| x.conf.lock().unwrap().clone())); let x = ctx.clone(); std::thread::spawn(move || vigila::watch(|| x.conf.lock().unwrap().clone())); }
             if !demo { let x = ctx.clone(); std::thread::spawn(move || anuncios::watch(|| x.conf.lock().unwrap().clone())); let x = ctx.clone(); std::thread::spawn(move || parental::watch(|| x.conf.lock().unwrap().clone())); let x = ctx.clone(); parental::serve(move || x.conf.lock().unwrap().lan.ip.clone()); }
             if !demo { let x = ctx.clone(); std::thread::spawn(move || loop { let on = x.conf.lock().unwrap().dn42.activo; if on && dn42::roa() { bgp::reload(); } std::thread::sleep(std::time::Duration::from_secs(30)); }); }
             if let Err(e) = web::serve(ctx, &opt("--escuchar").unwrap_or_else(|| if demo { "127.0.0.1:8099" } else { "0.0.0.0:80" }.into())) { sup.end(); die(e) }

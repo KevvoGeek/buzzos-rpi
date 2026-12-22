@@ -14,6 +14,7 @@ pub fn nft(c: &Conf) -> String {
     let mut s = String::from("table inet brouter\ndelete table inet brouter\ntable inet brouter {\n");
     let macs: Vec<_> = c.equipos.iter().filter(|e| e.bloqueado).map(|e| e.mac.as_str()).collect();
     let [pset, pfwd, pin, ppre] = crate::parental::nft(c); s += &pset;
+    let [rft, rfw] = crate::rendimiento::nft(c, crate::rendimiento::can(), |d| std::path::Path::new(&format!("/sys/class/net/{d}")).exists()); s += &rft;
     if !macs.is_empty() { let _ = writeln!(s, "  set cortados {{ type ether_addr; elements = {{ {} }} }}", macs.join(", ")); }
     let rules = |hook: Zona| -> String { c.reglas.iter().filter(|r| r.activo && (r.a == Zona::Router) == (hook == Zona::Router)).map(|r| {
         let mut l = String::from("    ");
@@ -29,7 +30,8 @@ pub fn nft(c: &Conf) -> String {
     let log = if c.cortafuegos.registrar { "    limit rate 5/second log prefix \"brouter fuera: \"\n" } else { "" };
     let compl = crate::tienda::nft(c); let [ev, fv, nv] = crate::vpn::nft(c); let [ea, fa, pa] = crate::anuncios::nft(c); let [fg, tg] = crate::vigila::nft(c);
     let [e42, pre42, fwd42, nat42] = crate::dn42::nft(c);
-    let bgp: String = c.bgp.vecinos.iter().filter(|v| c.bgp.activo && v.activo).map(|v| format!("    {} saddr {} tcp dport 179 accept\n", if v.ip.contains(':') { "ip6" } else { "ip" }, v.ip)).collect();
+    let [eb, fb] = crate::bgp::nft(c);
+    let bgp: String = c.bgp.vecinos.iter().filter(|v| c.bgp.activo && v.activo).flat_map(|v| [&v.ip, &v.ip6]).filter(|ip| !ip.is_empty()).map(|ip| format!("    {} saddr {ip} tcp dport 179 accept\n", if ip.contains(':') { "ip6" } else { "ip" })).collect::<String>() + &eb;
     let ping = if c.cortafuegos.ping { format!("    iifname \"{wan}\" icmp type echo-request limit rate 10/second accept\n") } else { String::new() };
     let _ = write!(s, "  chain entrada {{
     type filter hook input priority filter; policy drop;
@@ -55,7 +57,7 @@ pub fn nft(c: &Conf) -> String {
     iifname \"{wan}\" ct status dnat accept
     icmpv6 type {{ packet-too-big, time-exceeded, parameter-problem, destination-unreachable }} accept
 {log}  }}
-", format!("{}{pfwd}{fg}{pre42}", if macs.is_empty() { "" } else { "    ether saddr @cortados drop\n" }), format!("{}{fwd42}{fv}{fa}", rules(Zona::Internet)));
+", format!("{}{pfwd}{fg}{pre42}{rfw}", if macs.is_empty() { "" } else { "    ether saddr @cortados drop\n" }), format!("{}{fwd42}{fb}{fv}{fa}", rules(Zona::Internet)));
     // las redes privadas que hay detrás de otro equipo de casa también salen con la dirección del router
     let mut nets = vec![net.clone()]; for r in c.rutas.iter().filter(|r| r.activo && ip4(&r.via).is_some_and(|v| c.lan_host(v.octets()[3]) == r.via)) { if cidr(&r.destino).is_some_and(|(a, _)| matches!(a, std::net::IpAddr::V4(i) if i.is_private())) { nets.push(r.destino.clone()); } }
     let (mut pre, mut post) = (String::new(), String::new());
@@ -76,7 +78,7 @@ pub fn nft(c: &Conf) -> String {
 pub fn dnsmasq(c: &Conf) -> String {
     let l = &c.lan;
     // «constructor»: anuncia en casa el prefijo IPv6 que tenga br0 en cada momento, y retira el anterior si cambia
-    let ra = if c.ipv6.modo == Modo6::No && !(c.dn42.activo && c.dn42.red_casa && !c.dn42.prefijo6.is_empty()) { "" } else { "enable-ra\ndhcp-range=::,constructor:br0,ra-only,64,1h\ndhcp-option=option6:dns-server,[fe80::]\n" };
+    let ra = if c.ipv6.modo == Modo6::No && !(c.dn42.activo && c.dn42.red_casa && !c.dn42.prefijo6.is_empty()) && crate::bgp::casa(c).1.is_none() { "" } else { "enable-ra\ndhcp-range=::,constructor:br0,ra-only,64,1h\ndhcp-option=option6:dns-server,[fe80::]\n" };
     let mut s = format!("# escrito por brouter: los cambios se hacen en la web\nport=0\ninterface=br0\nbind-dynamic\nexcept-interface=lo\ndhcp-authoritative\ndhcp-range={},{},{}h\ndhcp-option=option:router,{ip}\ndhcp-option=option:dns-server,{ip}\ndhcp-option=option:ntp-server,{ip}\ndomain={}\ndhcp-leasefile=/var/lib/brouter/prestadas\n{ra}", c.lan_host(l.desde), c.lan_host(l.hasta), l.horas, l.dominio, ip = l.ip);
     for e in c.equipos.iter().filter(|e| !e.ip.is_empty() || !e.nombre.is_empty()) {
         let _ = writeln!(s, "dhcp-host={}", [&e.mac, &e.ip, &e.nombre].iter().filter(|x| !x.is_empty()).map(|x| x.as_str()).collect::<Vec<_>>().join(","));
@@ -237,6 +239,27 @@ mod tests {
         bad(&|c| c.rutas = vec![Ruta { destino: "10.0.0.1/8".into(), via: "192.168.77.9".into(), ..Default::default() }]); bad(&|c| c.rutas = vec![Ruta { destino: "2001:db8::/32".into(), via: "192.168.77.9".into(), ..Default::default() }]);
         bad(&|c| { c.reglas[0].origen = "10.0.0.1".into(); c.reglas[0].destino = "2001:db8::1".into(); }); bad(&|c| c.bgp.activo = true); bad(&|c| c.ipv6 = Ipv6 { modo: Modo6::Fija, prefijo: "2001:db8::/48".into(), ..Default::default() });
         bad(&|c| c.lan.dominio = "ca sa".into()); bad(&|c| c.wifi.canal = 6);
+    }
+    #[test]
+    fn bgp_por_tunel() {
+        // el túnel GRE de un proveedor de tránsito, como lo da: su lado .1 y el mío .2
+        let mut c = sample(); c.abrir.clear(); let gre = Vecino { activo: true, nombre: "transito".into(), asn: 209735, tunel: TunBgp::Gre, remoto: "62.164.141.10".into(), local: "198.51.100.97".into(),
+            ip: "10.183.186.1".into(), mia: "10.183.186.2".into(), ip6: "fd:29dd::1".into(), mia6: "fd:29dd::2".into(), ..Default::default() };
+        c.bgp = Bgp { activo: true, asn: 219315, id: "198.51.100.97".into(), prefijos: vec!["2a0e:97c0:5f0::/48".into(), "45.83.120.0/24".into()], casa: true, vecinos: vec![gre.clone()], ..Default::default() };
+        assert!(check(&c).is_err(), "la casa tiene que pasar a la red IPv4"); let old = c.lan.clone(); crate::bgp::tidy(&mut c); renumber(&old, &mut c); check(&c).unwrap();
+        assert_eq!((c.lan.ip.as_str(), c.lan.mascara, c.lan.desde, c.lan.hasta), ("45.83.120.1", 24, 2, 254)); assert_eq!(crate::bgp::casa(&c).1.as_deref(), Some("2a0e:97c0:5f0::1/64"));
+        let x = nft(&c); valid(&x);
+        for w in ["    ip saddr 62.164.141.10 meta l4proto gre accept", "ip saddr 10.183.186.1 tcp dport 179 accept", "ip6 saddr fd:29dd::1 tcp dport 179 accept",
+            "iifname \"br0\" oifname \"bgp-transito\" ip6 saddr { 2a0e:97c0:5f0::/48 } accept", "iifname \"br0\" oifname \"bgp-transito\" ip saddr { 45.83.120.0/24 } accept"] { assert!(x.contains(w), "{w}"); }
+        let y = crate::bgp::yml(&c); assert!(y.contains("neighbors: [\"10.183.186.1\", \"fd:29dd::1\"]") && y.contains("  table: 179\n"), "{y}");
+        assert!(dnsmasq(&c).contains("constructor:br0"));
+        // lo que se escribe mal
+        for (f, m) in [(|v: &mut Vecino| v.mia = "10.183.187.2".into()) as fn(&mut Vecino), |v| v.remoto.clear(), |v| v.nombre = "nombredemasiadolargo".into(), |v| { v.tunel = TunBgp::Wireguard; v.remoto = "62.164.141.10".into(); }, |v| v.mia6.clear()].into_iter().zip(0..) {
+            let mut d = c.clone(); f(&mut d.bgp.vecinos[0]); assert!(check(&d).is_err(), "caso {m}"); }
+        let mut d = c.clone(); d.bgp.vecinos[0].tunel = TunBgp::Wireguard; d.bgp.vecinos[0].remoto = "tunel.ejemplo.net:51820".into(); d.bgp.vecinos[0].publica = "x".repeat(43) + "="; check(&d).unwrap(); valid(&nft(&d));
+        // sin la casa en mis prefijos, la red vuelve a la de fábrica
+        let mut d = c.clone(); d.bgp.casa = false; crate::bgp::tidy(&mut d); renumber(&c.lan, &mut d); assert_eq!(d.lan.ip, "192.168.77.1"); check(&d).unwrap(); assert_eq!(d.equipos[0].ip, "192.168.77.10");
+        assert_eq!(toml::from_str::<Conf>(&toml::to_string(&c).unwrap()).unwrap(), c);
     }
     #[test]
     fn archivos() {
